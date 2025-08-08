@@ -27,4 +27,10 @@ Our partition would be a telegate partition
 Telegate qiskit out of the box: addon_cutting
 performs well and would do the job
 
+## Virtual environment setup notes 
+
+cd cognac
+tox -e py310
+source .tox/py310/bin/activate
+pip install -e . --use-pep517
 
