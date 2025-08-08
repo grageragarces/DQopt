@@ -1,0 +1,45 @@
+backend: ibm_torino
+benchmarks:
+  random order: true
+  min size: 0
+  skip shor: true
+  restrict: false
+optimizers:
+  - compiler: qiskit
+    tolerance: 0
+#  - compiler: qiskit
+#    tolerance: 2e-3
+  - compiler: tket
+    level: 2
+    custom: false
+  - compiler: tket
+    level: 2
+    custom: true
+#  - compiler: tket
+#    level: 3
+  - compiler: bqskit
+    level: 1
+    window: 3
+    tolerance: 1e-8
+#  - compiler: bqskit
+#    level: 2
+#    window: 3
+#    tolerance: 2e-3
+  - compiler: cognac
+    window: 3
+    batch: 100_000_000
+  - compiler: cognac
+    window: 4
+    batch: 100_000_000
+  - compiler: cognac
+    window: 5
+    batch: 100_000_000
+  - compiler: cognac
+    window: 6
+    batch: 100_000_000
+  - compiler: combined
+    window: 5
+    cognac first: false
+  - compiler: combined
+    window: 5
+    cognac first: true
