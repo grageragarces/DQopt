@@ -1,1 +1,2 @@
-test_id,qasm_file,time_sec,reconstructed_val,exact_val,error,width_sub_A,width_sub_B,qubits_sub_A,qubits_sub_B,width_orig,qubits_orig
+test_id,qasm_file,time_sec,reconstructed_val,exact_val,error,width_sub_A,width_sub_B,qubits_sub_A,qubits_sub_B,width_orig,qubits_orig2_pre_partitioning,dj_indep_qiskit_2.qasm,1.656,-0.0318263,0.0,0.0318263,1,1,1,1,2,2
+3_no_optimisation,dj_indep_qiskit_2.qasm,1.587,-0.03185195,0.0,0.03185195,1,1,1,1,2,2

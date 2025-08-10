@@ -31,15 +31,7 @@ def partition(circuit, observable):
         observables=observable.paulis
     )
 
-def execute_and_save_data_to_csv(
-    qasm_file,
-    circuit,
-    partitioned,
-    observable,
-    output_csv_path,
-    test_id,
-    num_trials: int = 100,
-    sampler_shots: int = 2**10,
+def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output_csv_path,test_id,num_trials: int = 100,sampler_shots: int = 2**10,
 ):
     t0 = time.time()
 
@@ -96,15 +88,7 @@ def execute_and_save_data_to_csv(
             w.writerow(header)
         w.writerow(row)
 
-def execute_single_and_save_data_to_csv(
-    qasm_file,
-    circuit,
-    partitioned,   # ignored (signature parity)
-    observable,
-    output_csv_path,
-    test_id,
-    num_trials: int = 100,
-):
+def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_path,test_id,num_trials: int = 100,):
     backend = FakeManilaV2()
     pm = generate_preset_pass_manager(optimization_level=0, backend=backend)
     _ = pm.run(circuit)  # parity with cut path
