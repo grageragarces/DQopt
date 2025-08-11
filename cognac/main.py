@@ -88,6 +88,7 @@ def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output
         w = csv.writer(f)
         if not file_exists:
             w.writerow(header)
+            f.flush()
         w.writerow(row)
 
 def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_path,test_id,num_trials: int = 100,):
@@ -129,6 +130,7 @@ def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_
         w = csv.writer(f)
         if not file_exists:
             w.writerow(header)
+            f.flush()
         w.writerow(row)
         
 def Main():
@@ -205,7 +207,7 @@ def Main():
 
         done += 1
         pct = int(round(100 * done / total))
-        print(f"[{done}/{total}] {pct}% — {qasm_file}")
+        print(f"[{done}/{total}] {pct}% — {qasm_file}", flush=True)
 
 if __name__ == "__main__":
     Main()
