@@ -6,7 +6,7 @@ from qiskit import QuantumCircuit, transpile
 from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
 from qiskit.quantum_info import SparsePauliOp
 from qiskit.transpiler import generate_preset_pass_manager
-from qiskit_ibm_runtime.fake_provider import FakeManilaV2
+from qiskit_ibm_runtime.fake_provider import FakeKolkataV2 
 from qiskit_ibm_runtime import SamplerV2, Batch
 from qiskit_aer.primitives import EstimatorV2
 from cognac.passmanager import cognac_optimization_stage
@@ -34,10 +34,10 @@ def partition(circuit, observable):
 def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output_csv_path,test_id,num_trials: int = 100,sampler_shots: int = 2**10,
 ):
     t0 = time.time()
-
+    max_seconds_per_test = 60 
+     
     subcircuits = partitioned.subcircuits
     subobservables = partitioned.subobservables
-    bases = partitioned.bases  # kept for parity if used elsewhere
 
     subexperiments, coefficients = generate_cutting_experiments(
         circuits=subcircuits,
@@ -45,12 +45,14 @@ def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output
         num_samples=np.inf
     )
 
-    backend = FakeManilaV2()
+    backend = FakeKolkataV2()
     pm = generate_preset_pass_manager(optimization_level=0, backend=backend)
     isa_subexperiments = {lbl: pm.run(expts) for lbl, expts in subexperiments.items()}
 
     rec_vals, trial_times = [], []
     for _ in range(num_trials):
+        if time.time() - t0 > max_seconds_per_test:
+            break
         ts = time.time()
         with Batch(backend=backend) as batch:
             sampler = SamplerV2(mode=batch)
@@ -89,12 +91,18 @@ def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output
         w.writerow(row)
 
 def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_path,test_id,num_trials: int = 100,):
-    backend = FakeManilaV2()
+    
+    t0 = time.time()
+    max_seconds_per_test = 60 
+    
+    backend = FakeKolkataV2()
     pm = generate_preset_pass_manager(optimization_level=0, backend=backend)
     _ = pm.run(circuit)  # parity with cut path
 
     vals, trial_times = [], []
     for _ in range(num_trials):
+        if time.time() - t0 > max_seconds_per_test:
+            break
         ts = time.time()
         ev = EstimatorV2().run([(circuit, observable)]).result()[0].data.evs
         vals.append(float(np.real(ev)))
