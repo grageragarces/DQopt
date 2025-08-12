@@ -1,16 +1,32 @@
 nohup: ignoring input
-[1/84] 1% — dj_indep_qiskit_3.qasm
-[2/84] 2% — dj_indep_qiskit_4.qasm
-[3/84] 4% — dj_indep_qiskit_5.qasm
-[4/84] 5% — dj_indep_qiskit_6.qasm
-[5/84] 6% — dj_indep_qiskit_7.qasm
-[6/84] 7% — dj_indep_qiskit_8.qasm
-[7/84] 8% — dj_indep_qiskit_9.qasm
+[1/61] 2% — dj_indep_qiskit_3.qasm
+[2/61] 3% — dj_indep_qiskit_4.qasm
+[3/61] 5% — dj_indep_qiskit_5.qasm
+[4/61] 7% — dj_indep_qiskit_6.qasm
+[5/61] 8% — dj_indep_qiskit_7.qasm
+[6/61] 10% — dj_indep_qiskit_8.qasm
+[7/61] 11% — dj_indep_qiskit_9.qasm
 [WARN] dj_indep_qiskit_10.qasm: mean requires at least one data point
-[8/84] 10% — dj_indep_qiskit_10.qasm
+[8/61] 13% — dj_indep_qiskit_10.qasm
 [WARN] dj_indep_qiskit_11.qasm: mean requires at least one data point
-[9/84] 11% — dj_indep_qiskit_11.qasm
+[9/61] 15% — dj_indep_qiskit_11.qasm
 [WARN] dj_indep_qiskit_12.qasm: mean requires at least one data point
-[10/84] 12% — dj_indep_qiskit_12.qasm
+[10/61] 16% — dj_indep_qiskit_12.qasm
 [WARN] dj_indep_qiskit_13.qasm: mean requires at least one data point
-[11/84] 13% — dj_indep_qiskit_13.qasm
+[11/61] 18% — dj_indep_qiskit_13.qasm
+[WARN] dj_indep_qiskit_14.qasm: mean requires at least one data point
+[12/61] 20% — dj_indep_qiskit_14.qasm
+[WARN] grover-v-chain_indep_qiskit_3.qasm: mean requires at least one data point
+[13/61] 21% — grover-v-chain_indep_qiskit_3.qasm
+[WARN] grover-v-chain_indep_qiskit_4.qasm: Decomposition is only supported for two-qubit gates. Cannot decompose (ccx).
+[14/61] 23% — grover-v-chain_indep_qiskit_4.qasm
+[WARN] grover-v-chain_indep_qiskit_5.qasm: Decomposition is only supported for two-qubit gates. Cannot decompose (rccx).
+[15/61] 25% — grover-v-chain_indep_qiskit_5.qasm
+[WARN] grover-v-chain_indep_qiskit_7.qasm: Decomposition is only supported for two-qubit gates. Cannot decompose (rccx).
+[16/61] 26% — grover-v-chain_indep_qiskit_7.qasm
+[WARN] grover-v-chain_indep_qiskit_9.qasm: Decomposition is only supported for two-qubit gates. Cannot decompose (rccx).
+[17/61] 28% — grover-v-chain_indep_qiskit_9.qasm
+[WARN] grover-v-chain_indep_qiskit_11.qasm: Decomposition is only supported for two-qubit gates. Cannot decompose (rccx).
+[18/61] 30% — grover-v-chain_indep_qiskit_11.qasm
+[WARN] grover-v-chain_indep_qiskit_13.qasm: Decomposition is only supported for two-qubit gates. Cannot decompose (rccx).
+[19/61] 31% — grover-v-chain_indep_qiskit_13.qasm
