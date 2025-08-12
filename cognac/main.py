@@ -31,7 +31,7 @@ def partition(circuit, observable):
         observables=observable.paulis
     )
 
-def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output_csv_path,test_id,num_trials: int = 100,sampler_shots: int = 2**10,
+def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output_csv_path,test_id,num_trials: int = 1,sampler_shots: int = 100,
 ):
     t0 = time.time()
     max_seconds_per_test = 60 
@@ -91,7 +91,7 @@ def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output
             f.flush()
         w.writerow(row)
 
-def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_path,test_id,num_trials: int = 100,):
+def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_path,test_id,num_trials: int = 5,):
     
     t0 = time.time()
     max_seconds_per_test = 60 
@@ -146,7 +146,7 @@ def Main():
         "qft_indep_qiskit",
         "qwalk-v-chain_indep_qiskit",
     ]
-    idxs = range(3, 21)
+    idxs = range(3, 15)
     base = "./MQT"
 
     # collect existing files
