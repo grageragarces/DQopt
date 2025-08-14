@@ -11,7 +11,7 @@ Quantum Walk (v-chain) 3-31
 Quantum Fourier Transformation (QFT) 2-100
 Deutsch-Jozsa 2-100
 
-lets start with one qasm file: dj_indep_qiskit_20.qasm
+Let's start with one qasm file: dj_indep_qiskit_20.qasm
 
 ## Optimizer
 
