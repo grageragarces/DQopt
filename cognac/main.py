@@ -4,14 +4,13 @@ import csv
 import numpy as np
 from qiskit import QuantumCircuit, transpile
 from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
-from qiskit.quantum_info import SparsePauliOp
 from qiskit.transpiler import generate_preset_pass_manager
 from qiskit_ibm_runtime.fake_provider import FakeKolkataV2 
 from qiskit_ibm_runtime import SamplerV2, Batch
 from qiskit_aer.primitives import EstimatorV2
 from cognac.passmanager import cognac_optimization_stage
 from statistics import mean
-
+    
 def load_circuit(qasm_path):
     qc = QuantumCircuit.from_qasm_file(qasm_path)
     qc.remove_final_measurements() # Circuits input to partition_problem should contain no classical registers or bits.
@@ -134,8 +133,7 @@ def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_
         w.writerow(row)
         
 def Main():
-    import os
-    from qiskit.quantum_info import SparsePauliOp
+
 
     # families + range
     stems = [

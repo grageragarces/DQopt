@@ -1,0 +1,12 @@
+test_id,qasm_file,time_sec,reconstructed_val,exact_val,error,width_sub_A,width_sub_B,qubits_sub_A,qubits_sub_B,width_orig,qubits_orig
+1_post_partitioning,dj_indep_qiskit_3.qasm,9.032,-0.0228,0.0,0.0228,1,2,1,2,3,3
+2_pre_partitioning,dj_indep_qiskit_3.qasm,6.586,-0.0364,0.0,0.0364,1,2,1,2,3,3
+1_post_partitioning,dj_indep_qiskit_4.qasm,29.396,-0.0075375,0.0,0.0075375,2,2,2,2,4,4
+2_pre_partitioning,dj_indep_qiskit_4.qasm,6.657,0.0307125,0.0,0.0307125,2,2,2,2,4,4
+1_post_partitioning,dj_indep_qiskit_95.qasm,35.75,-1.2430270712812636e+20,nan,nan,47,48,47,48,95,95
+2_pre_partitioning,dj_indep_qiskit_95.qasm,10.891,6.314843410252406e+18,nan,nan,47,48,47,48,95,95
+1_post_partitioning,dj_indep_qiskit_96.qasm,29.521,-1.2563214784607427e+20,nan,nan,48,48,48,48,96,96
+2_pre_partitioning,dj_indep_qiskit_96.qasm,10.863,-1.994161076921827e+18,nan,nan,48,48,48,48,96,96
+--
+1_post_partitioning,dj_indep_qiskit_10.qasm,375.01,0.0972,0.0,0.0972,5,5,5,5,10,10
+1_post_partitioning,dj_indep_qiskit_10.qasm,nan,nan,0.0,nan,5,5,5,5,10,10
