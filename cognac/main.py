@@ -28,7 +28,7 @@ from qiskit_addon_cutting import (
     generate_cutting_experiments,
     reconstruct_expectation_values,
 )
-from qiskit_ibm_runtime import SamplerV2, Batch, EstimatorV2 as RtEstimatorV2
+from qiskit_ibm_runtime import SamplerV2, Batch, EstimatorV2
 # from qiskit_aer.primitives import EstimatorV2
 from qiskit import transpile
 
@@ -43,7 +43,7 @@ NUM_SAMPLES = 8         # Monte Carlo samples for cutting (small = faster)
 SAMPLER_SHOTS = 100      # shots per sub-experiment
 TRIALS = 1               # repeats per test
 PER_TEST_SOFT_CAP = 0  # only start a test if at least this many seconds remain
-RUN_TESTS = {"3"} #{"1", "2", "4"}
+RUN_TESTS = {"1", "2", "3", "4"}
 # ----------------------------
 
 
@@ -239,7 +239,7 @@ def execute_single_and_save_data_to_csv(
     # Using Runtime Estimator avoids densification paths in Aer for larger n.
     try:
         with Batch(backend=backend) as batch:
-            estimator = RtEstimatorV2(mode=batch)
+            estimator = EstimatorV2(mode=batch)
             exact_ev = estimator.run([(isa_circuit, obs)]).result(timeout=500)[0].data.evs
         exact_ev = float(np.real(exact_ev))
     except Exception as e:
@@ -280,13 +280,14 @@ def iter_existing_qasm_files():
 
     stems = [
         # "dj_indep_qiskit",
-        # "grover-v-chain_indep_qiskit",
-        # "portfoliovqe_indep_qiskit",
-        # "qaoa_indep_qiskit",
-        "qft_indep_qiskit",
-        # "qwalk-v-chain_indep_qiskit",
+        "grover-v-chain_indep_qiskit",
+        "portfoliovqe_indep_qiskit",
+        "qaoa_indep_qiskit",
+        # "qft_indep_qiskit",
+        "qwalk-v-chain_indep_qiskit",
     ]
-    idxs = range(10, 86, 15)  # 10, 20, ..., 100
+    idxs = range(3, 31, 2)  # 10, 20, ..., 100
+    # idxs = [2,3,4,5,7,9,11,13,15,17]
     base = "./MQT"
     for s in stems:
         for x in idxs:
@@ -294,23 +295,39 @@ def iter_existing_qasm_files():
             if os.path.exists(p):
                 yield p
 
+def _iter_ops(circ):
+    for instr in circ.data:
+        yield instr.operation, instr.qubits, instr.clbits
+
 def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
     """Return a copy of `circ` with:
        - all measurements removed
        - all classical conditions cleared
-       - no classical regs/bits"""
+       - no classical regs/bits
+       - qubits reindexed so ops don't reference original registers
+    """
     qc = QuantumCircuit(circ.num_qubits, name=circ.name)
     qc.global_phase = circ.global_phase
     qc.metadata = getattr(circ, "metadata", None)
 
-    for inst, qargs, cargs in circ.data:
-        if inst.name == "measure":
-            continue  # kill measures
-        # clone + clear classical condition if any
-        inst2 = inst.copy()
-        if hasattr(inst2, "condition") and inst2.condition is not None:
-            inst2.condition = None
-        qc.append(inst2, qargs)
+    # Map original qubits -> integer indices once
+    # (works even if circ has multiple named QuantumRegisters, e.g. 'coin', 'pos')
+    idx_of = {q: circ.find_bit(q).index for q in circ.qubits}
+
+    for instr in circ.data:
+        op   = instr.operation
+        qids = [idx_of[q] for q in instr.qubits]          # indices in old circuit
+        qnew = [qc.qubits[i] for i in qids]               # remap to new circuit
+
+        if op.name == "measure":
+            continue  # drop measurements entirely
+
+        op2 = op.copy()
+        # clear any classical condition
+        if hasattr(op2, "condition") and op2.condition is not None:
+            op2.condition = None
+
+        qc.append(op2, qnew)  # no clbits at all
 
     # ensure no classical regs/bits
     qc._cregs = []
@@ -318,7 +335,7 @@ def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
     return qc
 
 def Main():
-    output_csv_path = "cutting_results_nob.csv"
+    output_csv_path = "cutting_results.csv"
 
     files = list(iter_existing_qasm_files())
     if not files:
