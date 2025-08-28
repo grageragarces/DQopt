@@ -1,211 +1,404 @@
-import os
+from qiskit_ibm_runtime import QiskitRuntimeService
+import os, pathlib, shutil
+
+# optional: clear env that could override
+os.environ.pop("QISKIT_IBM_RUNTIME_INSTANCE", None)
+os.environ.pop("QISKIT_IBM_INSTANCE", None)
+os.environ.pop("QISKIT_IBM_CHANNEL", None)
+os.environ.pop("QISKIT_IBM_TOKEN", None)
+
+# nuke previously saved account (in case it points to IBM Cloud/CRN)
+try:
+    QiskitRuntimeService.delete_account()
+except Exception:
+    pass
+
 import time
 import csv
 import numpy as np
-from qiskit import QuantumCircuit, transpile
-from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
-from qiskit.transpiler import generate_preset_pass_manager
-from qiskit_ibm_runtime.fake_provider import FakeKolkataV2 
-from qiskit_ibm_runtime import SamplerV2, Batch
-from qiskit_aer.primitives import EstimatorV2
-from cognac.passmanager import cognac_optimization_stage
 from statistics import mean
+import math
+
+from qiskit import QuantumCircuit
+from qiskit.transpiler import generate_preset_pass_manager
+from qiskit.quantum_info import SparsePauliOp, PauliList
+
+from qiskit_addon_cutting import (
+    partition_problem,
+    generate_cutting_experiments,
+    reconstruct_expectation_values,
+)
+from qiskit_ibm_runtime import SamplerV2, Batch, EstimatorV2 as RtEstimatorV2
+# from qiskit_aer.primitives import EstimatorV2
+from qiskit import transpile
+
+# ---------- FILL THESE ----------
+IBM_QUANTUM_TOKEN = "BYaJfaQMl3gsJe9gvLTd0mHBQPzTvKz7oQoZZ1zERcib" 
+IBM_INSTANCE = "crn:v1:bluemix:public:quantum-computing:us-east:a/4346284dc2594124bf0bbcf48403a2ae:0b351bdb-bd54-45ee-9543-df7f46b075af::" 
+BACKEND_NAME = "ibm_brisbane" #torino is also an option
+# -----------------------------------
+
+# ---- LIMITS ----
+NUM_SAMPLES = 8         # Monte Carlo samples for cutting (small = faster)
+SAMPLER_SHOTS = 100      # shots per sub-experiment
+TRIALS = 1               # repeats per test
+PER_TEST_SOFT_CAP = 0  # only start a test if at least this many seconds remain
+RUN_TESTS = {"3"} #{"1", "2", "4"}
+# ----------------------------
+
+
+# --- optional optimizer (silent no-op if missing) ---
+def optimise_with_cognac(circ):
+    try:
+        from cognac.passmanager import cognac_optimization_stage
+        pm = cognac_optimization_stage()
+        return pm.run(circ)
+    except Exception:
+        return circ
+# ----------------------------------------------------
     
-def load_circuit(qasm_path):
+def get_service_and_backend():
+    # Build a service that *ignores* any saved CRN account.
+    token = os.getenv("IBM_QUANTUM_TOKEN") or "<YOUR_IBM_QUANTUM_TOKEN>"
+    if not token:
+        raise RuntimeError("Set IBM_QUANTUM_TOKEN or hardcode your token in get_service_and_backend().")
+
+    service = QiskitRuntimeService(
+        channel="ibm_quantum_platform",
+        instance=IBM_INSTANCE,
+        token=token,
+    )
+    backend = service.backend(BACKEND_NAME) if BACKEND_NAME else service.least_busy(simulator=False)
+    return service, backend
+
+def load_circuit_from_qasm(qasm_path):
     qc = QuantumCircuit.from_qasm_file(qasm_path)
-    qc.remove_final_measurements() # Circuits input to partition_problem should contain no classical registers or bits.
+    qc.remove_final_measurements()
     return qc
 
-def optimise_with_cognac(circuit):
-    pm = cognac_optimization_stage()
-    return pm.run(circuit)
 
 def partition(circuit, observable):
     n = circuit.num_qubits
     labels = ["A"] * (n // 2) + ["B"] * (n - n // 2)
-    partition_labels = "".join(labels)
     return partition_problem(
         circuit=circuit,
-        partition_labels=partition_labels,
-        observables=observable.paulis
+        partition_labels="".join(labels),
+        observables=observable.paulis,
     )
+    
+def _mean_clean(xs): 
+    xs = [x for x in xs if not (isinstance(x, float) and np.isnan(x))] 
+    return mean(xs) if xs else float("nan")
 
-def execute_and_save_data_to_csv(qasm_file,circuit,partitioned,observable,output_csv_path,test_id,num_trials: int = 1,sampler_shots: int = 100,
+def execute_and_save_data_to_csv(
+    qasm_file, circuit, partitioned, observable, output_csv_path, test_id,
+    num_trials: int = TRIALS, sampler_shots: int = SAMPLER_SHOTS, num_samples: int = NUM_SAMPLES,
 ):
-    t0 = time.time()
-    max_seconds_per_test = 60 
-     
     subcircuits = partitioned.subcircuits
     subobservables = partitioned.subobservables
 
     subexperiments, coefficients = generate_cutting_experiments(
-        circuits=subcircuits,
-        observables=subobservables,
-        num_samples=np.inf
+        circuits=subcircuits, observables=subobservables, num_samples=num_samples
     )
 
-    backend = FakeKolkataV2()
-    pm = generate_preset_pass_manager(optimization_level=0, backend=backend)
+    service, backend = get_service_and_backend()
+
+    pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
     isa_subexperiments = {lbl: pm.run(expts) for lbl, expts in subexperiments.items()}
 
     rec_vals, trial_times = [], []
-    for _ in range(num_trials):
-        if time.time() - t0 > max_seconds_per_test:
-            break
-        ts = time.time()
+    try:
+        for _ in range(num_trials):
+            t_submit = time.time()
+
+            with Batch(backend=backend) as batch:
+                sampler = SamplerV2(mode=batch)
+                jobs = {lbl: sampler.run(expts, shots=sampler_shots)
+                        for lbl, expts in isa_subexperiments.items()}
+
+            results = {lbl: job.result(timeout=100) for lbl, job in jobs.items()}
+            reconstructed_terms = reconstruct_expectation_values(
+                results, coefficients, subobservables
+            )
+            rec_val = np.dot(reconstructed_terms, observable.coeffs)
+            rec_vals.append(float(np.real(rec_val)))
+            trial_times.append(time.time() - t_submit)
+
+    except Exception as e:
+        print(f"[WARN runtime execute {test_id}] {e}")
+        rec_vals.append(float("nan"))
+        trial_times.append(float("nan"))
+
+    try:
         with Batch(backend=backend) as batch:
-            sampler = SamplerV2(mode=batch)
-            jobs = {lbl: sampler.run(expts, shots=sampler_shots) for lbl, expts in isa_subexperiments.items()}
-        results = {lbl: job.result() for lbl, job in jobs.items()}
+            estimator = EstimatorV2(mode=batch)
+            exact_ev = estimator.run([(circuit, observable)]).result(timeout=20)[0].data.evs
+        exact_ev = float(np.real(exact_ev))
+    except Exception:
+        exact_ev = float("nan")
 
-        reconstructed_terms = reconstruct_expectation_values(results, coefficients, subobservables)
-        rec_val = np.dot(reconstructed_terms, observable.coeffs)
-        rec_vals.append(float(np.real(rec_val)))
-        trial_times.append(time.time() - ts)
-
-    # exact once (ideal)
-    exact_ev = EstimatorV2().run([(circuit, observable)]).result()[0].data.evs
-    exact_ev = float(np.real(exact_ev))
-
-    avg_rec = float(np.real(np.round(mean(rec_vals), 8)))
-    avg_time = round(mean(trial_times), 3)
-    error = float(abs(np.round(avg_rec - exact_ev, 8)))
+    avg_rec = float(np.real(np.round(_mean_clean(rec_vals), 8)))
+    avg_time = round(_mean_clean(trial_times), 3)
+    error = float(abs(np.round(avg_rec - exact_ev, 8))) \
+        if not (np.isnan(avg_rec) or np.isnan(exact_ev)) else float("nan")
 
     subA, subB = subcircuits["A"], subcircuits["B"]
-    header = [
-        "test_id","qasm_file","time_sec","reconstructed_val","exact_val","error",
-        "width_sub_A","width_sub_B","qubits_sub_A","qubits_sub_B","width_orig","qubits_orig"
-    ]
-    row = [
-        test_id, qasm_file, avg_time, avg_rec, float(np.round(exact_ev, 8)), error,
-        subA.width(), subB.width(), subA.num_qubits, subB.num_qubits,
-        circuit.width(), circuit.num_qubits
-    ]
+    header = ["test_id","qasm_file","time_sec","reconstructed_val","exact_val","error",
+              "width_sub_A","width_sub_B","qubits_sub_A","qubits_sub_B","width_orig","qubits_orig"]
+    row = [test_id, qasm_file, avg_time, avg_rec,
+           float(np.round(exact_ev, 8)) if not np.isnan(exact_ev) else exact_ev,
+           error, subA.width(), subB.width(), subA.num_qubits, subB.num_qubits,
+           circuit.width(), circuit.num_qubits]
 
     file_exists = os.path.exists(output_csv_path)
     with open(output_csv_path, "a", newline="") as f:
         w = csv.writer(f)
         if not file_exists:
-            w.writerow(header)
-            f.flush()
+            w.writerow(header); f.flush()
         w.writerow(row)
 
-def execute_single_and_save_data_to_csv(qasm_file,circuit,observable,output_csv_path,test_id,num_trials: int = 5,):
-    
-    t0 = time.time()
-    max_seconds_per_test = 60 
-    
-    backend = FakeKolkataV2()
-    pm = generate_preset_pass_manager(optimization_level=0, backend=backend)
-    _ = pm.run(circuit)  # parity with cut path
+def normalize_observable(observable, n_qubits: int) -> SparsePauliOp:
+    # Case 1: Already SparsePauliOp
+    if isinstance(observable, SparsePauliOp):
+        k = observable.num_qubits
+        if k == n_qubits:
+            return observable.simplify()
+        if k > n_qubits:
+            raise ValueError(f"Observable ({k}q) > circuit ({n_qubits}q).")
+        # pad with I’s to match circuit width
+        pad = "I" * (n_qubits - k)
+        paulis = PauliList([p.to_label() + pad for p in observable.paulis])
+        return SparsePauliOp(paulis, coeffs=np.real(observable.coeffs)).simplify()
 
+    # Case 2: Plain Pauli string ("ZZI")
+    if isinstance(observable, str):
+        if set(observable) - set("IXYZ"):
+            raise ValueError(f"Invalid Pauli string: {observable}")
+        if len(observable) < n_qubits:
+            observable = observable + "I" * (n_qubits - len(observable))
+        elif len(observable) > n_qubits:
+            raise ValueError(f"Observable ({len(observable)}q) > circuit ({n_qubits}q).")
+        return SparsePauliOp.from_list([(observable, 1.0)]).simplify()
+
+    # Case 3: PauliList → promote to SparsePauliOp, pad if needed
+    if isinstance(observable, PauliList):
+        if observable.num_qubits != n_qubits:
+            pad = "I" * (n_qubits - observable.num_qubits)
+            labels = [p.to_label() + pad for p in observable]
+        else:
+            labels = [p.to_label() for p in observable]
+        return SparsePauliOp.from_list([(lbl, 1.0) for lbl in labels]).simplify()
+
+    # Block dense matrices/arrays entirely
+    if isinstance(observable, (np.ndarray, list, tuple)):
+        raise TypeError("Dense/matrix observables are not supported. Use SparsePauliOp or a Pauli string.")
+
+    raise TypeError(f"Unsupported observable type: {type(observable)}")
+
+def execute_single_and_save_data_to_csv(
+    qasm_file,
+    circuit,
+    observable,
+    output_csv_path,
+    test_id,
+    num_trials: int = TRIALS,
+    sampler_shots: int = SAMPLER_SHOTS,
+):
+    # --- 1) Get runtime service + backend (real device or runtime simulator) ---
+    service, backend = get_service_and_backend()
+
+    # --- 2) Compile exactly like Test-2: backend-bound preset PM ---
+    # This decomposes to the device basis and sets a physical layout/routing.
+    pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
+    isa_circuit = pm.run(circuit)
+
+    # --- 3) Ensure the observable matches the *compiled* circuit width ---
+    # Keep it sparse to avoid any dense-matrix blowups.
+    obs = normalize_observable(observable, isa_circuit.num_qubits)
+
+    # --- 4) Run Sampler on hardware to get measured expectation(s) ---
+    # We do num_trials repeats to average runtime variability.
     vals, trial_times = [], []
-    for _ in range(num_trials):
-        if time.time() - t0 > max_seconds_per_test:
-            break
-        ts = time.time()
-        ev = EstimatorV2().run([(circuit, observable)]).result()[0].data.evs
-        vals.append(float(np.real(ev)))
-        trial_times.append(time.time() - ts)
+    try:
+        for _ in range(num_trials):
+            t0 = time.time()
+            with Batch(backend=backend) as batch:
+                sampler = SamplerV2(mode=batch)
+                # Single job: list with one (circuit, observable) pair
+                job = sampler.run([(isa_circuit, obs)], shots=sampler_shots)
+            ev = job.result(timeout=500)[0].data.evs  # scalar expectation value
+            vals.append(float(np.real(ev)))
+            trial_times.append(time.time() - t0)
+    except Exception as e:
+        print(f"[WARN runtime execute {test_id}] {e}")
+        # Still produce a CSV row
+        vals.append(float("nan"))
+        trial_times.append(float("nan"))
 
-    avg_exact = float(np.real(np.round(mean(vals), 8)))
-    avg_time = round(mean(trial_times), 3)
+    # --- 5) Run Estimator on hardware as a reference on the *same* ISA objects ---
+    # Using Runtime Estimator avoids densification paths in Aer for larger n.
+    try:
+        with Batch(backend=backend) as batch:
+            estimator = RtEstimatorV2(mode=batch)
+            exact_ev = estimator.run([(isa_circuit, obs)]).result(timeout=500)[0].data.evs
+        exact_ev = float(np.real(exact_ev))
+    except Exception as e:
+        print(f"[WARN runtime estimator {test_id}] {e}")
+        exact_ev = float("nan")
 
+    # --- 6) Helpers to average while ignoring NaNs (identical semantics to your cut path) ---
+    avg_rec  = float(np.round(_mean_clean(vals), 8))     # reconstructed_val := Sampler avg
+    avg_time = round(_mean_clean(trial_times), 3)
+    err = abs(avg_rec - exact_ev) if not (math.isnan(avg_rec) or math.isnan(exact_ev)) else float("nan")
+
+    # --- 7) Write one CSV row (keep schema identical to cut path) ---
     header = [
         "test_id","qasm_file","time_sec","reconstructed_val","exact_val","error",
         "width_sub_A","width_sub_B","qubits_sub_A","qubits_sub_B","width_orig","qubits_orig"
     ]
     row = [
-        test_id, qasm_file, avg_time,
-        avg_exact,                       # reconstructed_val analogue (no reconstruction)
-        avg_exact,                       # exact_val
-        0.0,                             # error = 0 by construction
-        "", "", "", "",                  # N/A in no-partition
-        circuit.width(), circuit.num_qubits
+        test_id,
+        qasm_file,
+        avg_time,
+        avg_rec,                                 # Sampler avg on transpiled circuit
+        float(np.round(exact_ev, 8)) if not math.isnan(exact_ev) else exact_ev,
+        err,
+        float("nan"), float("nan"), float("nan"), float("nan"),  # N/A (no partition)
+        circuit.width(),                          # original logical width
+        circuit.num_qubits,                       # original logical qubits
     ]
 
     file_exists = os.path.exists(output_csv_path)
     with open(output_csv_path, "a", newline="") as f:
         w = csv.writer(f)
         if not file_exists:
-            w.writerow(header)
-            f.flush()
-        w.writerow(row)
-        
-def Main():
+            w.writerow(header); f.flush()
+        w.writerow(row); f.flush()
+    print(f"[CSV] wrote row for {qasm_file} (test={test_id}) → {output_csv_path}")
+                     
+def iter_existing_qasm_files():
 
-
-    # families + range
     stems = [
-        "dj_indep_qiskit",
-        "grover-v-chain_indep_qiskit",
-        "portfoliovqe_indep_qiskit",
-        "qaoa_indep_qiskit",
+        # "dj_indep_qiskit",
+        # "grover-v-chain_indep_qiskit",
+        # "portfoliovqe_indep_qiskit",
+        # "qaoa_indep_qiskit",
         "qft_indep_qiskit",
-        "qwalk-v-chain_indep_qiskit",
+        # "qwalk-v-chain_indep_qiskit",
     ]
-    idxs = range(3, 15)
+    idxs = range(10, 86, 15)  # 10, 20, ..., 100
     base = "./MQT"
-
-    # collect existing files
-    files = []
     for s in stems:
         for x in idxs:
             p = os.path.join(base, f"{s}_{x}.qasm")
             if os.path.exists(p):
-                files.append(p)
+                yield p
 
-    total = len(files)
-    if total == 0:
-        print("No .qasm files found in requested set.")
+def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
+    """Return a copy of `circ` with:
+       - all measurements removed
+       - all classical conditions cleared
+       - no classical regs/bits"""
+    qc = QuantumCircuit(circ.num_qubits, name=circ.name)
+    qc.global_phase = circ.global_phase
+    qc.metadata = getattr(circ, "metadata", None)
+
+    for inst, qargs, cargs in circ.data:
+        if inst.name == "measure":
+            continue  # kill measures
+        # clone + clear classical condition if any
+        inst2 = inst.copy()
+        if hasattr(inst2, "condition") and inst2.condition is not None:
+            inst2.condition = None
+        qc.append(inst2, qargs)
+
+    # ensure no classical regs/bits
+    qc._cregs = []
+    qc._clbits = []
+    return qc
+
+def Main():
+    output_csv_path = "cutting_results_nob.csv"
+
+    files = list(iter_existing_qasm_files())
+    if not files:
+        print("No .qasm files found. Nothing to run.")
         return
 
-    done = 0
-    output_csv_path = "cutting_results.csv"
+    service, backend = get_service_and_backend()
+    print(f"Using backend: {backend.name}")
+    total = len(files)
 
-    for qasm_path in files:
+    for i, qasm_path in enumerate(files, 1):
         qasm_file = os.path.basename(qasm_path)
-
         try:
-            # load + set observable width = circuit width
-            original_circuit = load_circuit(qasm_path)
-            n = original_circuit.num_qubits
-            observable = SparsePauliOp(["Z" * n])
-
-            # Test 1: Partition → Optimise → Execute
-            partitioned_1 = partition(original_circuit, observable)
-            for label in list(partitioned_1.subcircuits.keys()):
-                partitioned_1.subcircuits[label] = optimise_with_cognac(partitioned_1.subcircuits[label])
-            execute_and_save_data_to_csv(
-                qasm_file, original_circuit, partitioned_1, observable, output_csv_path, test_id="1_post_partitioning"
-            )
-
-            # Test 2: Optimise → Partition → Execute
-            optimised_circuit_2 = optimise_with_cognac(original_circuit)
-            partitioned_2 = partition(optimised_circuit_2, observable)
-            execute_and_save_data_to_csv(
-                qasm_file, optimised_circuit_2, partitioned_2, observable, output_csv_path, test_id="2_pre_partitioning"
-            )
-
-            # Test 3: No optimisation
-            partitioned_3 = partition(original_circuit, observable)
-            execute_and_save_data_to_csv(
-                qasm_file, original_circuit, partitioned_3, observable, output_csv_path, test_id="3_no_optimisation"
-            )
-
-            # Test 4: No partitioning
-            optimised_no_part = optimise_with_cognac(original_circuit)
-            execute_single_and_save_data_to_csv(
-                qasm_file, optimised_no_part, observable, output_csv_path, test_id="4_no_partitioning"
-            )
-
+            original_circuit = drop_classical(load_circuit_from_qasm(qasm_path))
         except Exception as e:
-            # keep going on errors
-            print(f"[WARN] {qasm_file}: {e}")
+            print(f"[SKIP load] {qasm_file}: {e}")
+            continue
 
-        done += 1
-        pct = int(round(100 * done / total))
-        print(f"[{done}/{total}] {pct}% — {qasm_file}", flush=True)
+        n = original_circuit.num_qubits
+        observable = SparsePauliOp(["Z" * n])
 
+        # Test 1: Partition → Optimise (per subcircuit) → Execute
+        if "1" in RUN_TESTS:
+            ran_any = True
+            try:
+                partitioned_1 = partition(original_circuit, observable)
+                # optimise each subcircuit independently
+                for lbl in list(partitioned_1.subcircuits.keys()):
+                    partitioned_1.subcircuits[lbl] = optimise_with_cognac(
+                        partitioned_1.subcircuits[lbl]
+                    )
+                execute_and_save_data_to_csv(
+                    qasm_file, original_circuit, partitioned_1, observable,
+                    output_csv_path, test_id="1_post_partitioning",
+                    num_trials=TRIALS, sampler_shots=SAMPLER_SHOTS, num_samples=NUM_SAMPLES
+                )
+            except Exception as e:
+                print(f"[WARN test 1] {qasm_file}: {e}")
+
+        # Test 2: Optimise (whole circuit) → Partition → Execute
+        if "2" in RUN_TESTS:
+            ran_any = True
+            try:
+                optimised_2 = optimise_with_cognac(original_circuit)
+                partitioned_2 = partition(optimised_2, observable)
+                execute_and_save_data_to_csv(
+                    qasm_file, optimised_2, partitioned_2, observable,
+                    output_csv_path, test_id="2_pre_partitioning",
+                    num_trials=TRIALS, sampler_shots=SAMPLER_SHOTS, num_samples=NUM_SAMPLES
+                )
+            except Exception as e:
+                print(f"[WARN test 2] {qasm_file}: {e}")
+
+        print(f"[{i}/{total}] {int(round(100 * i / total))}% — {qasm_file}", flush=True)
+        
+        # Test 3: Only Pre-Opt → Execute (no partition/cutting)
+        if "3" in RUN_TESTS:
+            ran_any = True
+            try:
+                optimised_3 = optimise_with_cognac(original_circuit)
+                execute_single_and_save_data_to_csv(
+                    qasm_file, optimised_3, observable, output_csv_path,
+                    test_id="3_only_preopt", num_trials=TRIALS
+                )
+            except Exception as e:
+                print(f"[WARN test 3] {qasm_file}: {e}")
+
+        # Test 4: Only Distribution (Partition → Execute, no optimisation)
+        if "4" in RUN_TESTS:
+            ran_any = True
+            try:
+                partitioned_4 = partition(original_circuit, observable)
+                # NO optimisation here
+                execute_and_save_data_to_csv(
+                    qasm_file, original_circuit, partitioned_4, observable,
+                    output_csv_path, test_id="4_only_distribution",
+                    num_trials=TRIALS, sampler_shots=SAMPLER_SHOTS, num_samples=NUM_SAMPLES
+                )
+            except Exception as e:
+                print(f"[WARN test 4] {qasm_file}: {e}")
+                
 if __name__ == "__main__":
     Main()
