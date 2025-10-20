@@ -1,5 +1,8 @@
+#https://quantum.cloud.ibm.com 
 from qiskit_ibm_runtime import QiskitRuntimeService
 import os, pathlib, shutil
+from qiskit_ibm_runtime import QiskitRuntimeService
+import os
 
 # optional: clear env that could override
 os.environ.pop("QISKIT_IBM_RUNTIME_INSTANCE", None)
@@ -32,12 +35,6 @@ from qiskit_ibm_runtime import SamplerV2, Batch, EstimatorV2
 # from qiskit_aer.primitives import EstimatorV2
 from qiskit import transpile
 
-# ---------- FILL THESE ----------
-IBM_QUANTUM_TOKEN = "BYaJfaQMl3gsJe9gvLTd0mHBQPzTvKz7oQoZZ1zERcib" 
-IBM_INSTANCE = "crn:v1:bluemix:public:quantum-computing:us-east:a/4346284dc2594124bf0bbcf48403a2ae:0b351bdb-bd54-45ee-9543-df7f46b075af::" 
-BACKEND_NAME = "ibm_brisbane" #torino is also an option
-# -----------------------------------
-
 # ---- LIMITS ----
 NUM_SAMPLES = 8         # Monte Carlo samples for cutting (small = faster)
 SAMPLER_SHOTS = 100      # shots per sub-experiment
@@ -57,19 +54,33 @@ def optimise_with_cognac(circ):
         return circ
 # ----------------------------------------------------
     
+# def get_service_and_backend():
+#     # Build a service that *ignores* any saved CRN account.
+#     token = os.getenv("IBM_QUANTUM_TOKEN") or "<YOUR_IBM_QUANTUM_TOKEN>"
+#     if not token:
+#         raise RuntimeError("Set IBM_QUANTUM_TOKEN or hardcode your token in get_service_and_backend().")
+
+#     service = QiskitRuntimeService(
+#         channel="ibm_quantum_platform",
+#         instance=IBM_INSTANCE,
+#         token=token,
+#     )
+#     backend = service.backend(BACKEND_NAME) if BACKEND_NAME else service.least_busy(simulator=False)
+#     return service, backend
+
 def get_service_and_backend():
-    # Build a service that *ignores* any saved CRN account.
-    token = os.getenv("IBM_QUANTUM_TOKEN") or "<YOUR_IBM_QUANTUM_TOKEN>"
+    token = os.getenv("QISKIT_IBM_TOKEN") or "<IBM_CLOUD_API_KEY>"
     if not token:
-        raise RuntimeError("Set IBM_QUANTUM_TOKEN or hardcode your token in get_service_and_backend().")
+        raise RuntimeError("Set QISKIT_IBM_TOKEN (IBM Cloud API key).")
+
+    instance = os.getenv("QISKIT_IBM_INSTANCE") or "<CRN-or-instance-name>"
 
     service = QiskitRuntimeService(
-        channel="ibm_quantum_platform",
-        instance=IBM_INSTANCE,
-        token=token,
+ 
     )
-    backend = service.backend(BACKEND_NAME) if BACKEND_NAME else service.least_busy(simulator=False)
+    backend = service.backend(os.getenv("BACKEND_NAME") or "ibm_torino")
     return service, backend
+
 
 def load_circuit_from_qasm(qasm_path):
     qc = QuantumCircuit.from_qasm_file(qasm_path)
@@ -279,12 +290,12 @@ def execute_single_and_save_data_to_csv(
 def iter_existing_qasm_files():
 
     stems = [
-        # "dj_indep_qiskit",
+        "dj_indep_qiskit",
         "grover-v-chain_indep_qiskit",
-        "portfoliovqe_indep_qiskit",
-        "qaoa_indep_qiskit",
+        # "portfoliovqe_indep_qiskit",
+        # "qaoa_indep_qiskit",
         # "qft_indep_qiskit",
-        "qwalk-v-chain_indep_qiskit",
+        # "qwalk-v-chain_indep_qiskit",
     ]
     idxs = range(3, 31, 2)  # 10, 20, ..., 100
     # idxs = [2,3,4,5,7,9,11,13,15,17]
@@ -335,7 +346,7 @@ def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
     return qc
 
 def Main():
-    output_csv_path = "cutting_results.csv"
+    output_csv_path = "cutting_results_2.csv"
 
     files = list(iter_existing_qasm_files())
     if not files:
