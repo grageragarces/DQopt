@@ -76,7 +76,9 @@ def get_service_and_backend():
     instance = os.getenv("QISKIT_IBM_INSTANCE") or "<CRN-or-instance-name>"
 
     service = QiskitRuntimeService(
- 
+        channel="ibm_quantum_platform",
+        token="BYaJfaQMl3gsJe9gvLTd0mHBQPzTvKz7oQoZZ1zERcib" ,
+        instance="crn:v1:bluemix:public:quantum-computing:us-east:a/4346284dc2594124bf0bbcf48403a2ae:0b351bdb-bd54-45ee-9543-df7f46b075af::" 
     )
     backend = service.backend(os.getenv("BACKEND_NAME") or "ibm_torino")
     return service, backend
@@ -290,14 +292,14 @@ def execute_single_and_save_data_to_csv(
 def iter_existing_qasm_files():
 
     stems = [
-        "dj_indep_qiskit",
-        "grover-v-chain_indep_qiskit",
-        # "portfoliovqe_indep_qiskit",
-        # "qaoa_indep_qiskit",
-        # "qft_indep_qiskit",
+        ## "dj_indep_qiskit",
+        ## "grover-v-chain_indep_qiskit",
+        "portfoliovqe_indep_qiskit",
+        "qaoa_indep_qiskit",
+        ## "qft_indep_qiskit",
         # "qwalk-v-chain_indep_qiskit",
     ]
-    idxs = range(3, 31, 2)  # 10, 20, ..., 100
+    idxs = range(3, 18, 2)  # 10, 20, ..., 100
     # idxs = [2,3,4,5,7,9,11,13,15,17]
     base = "./MQT"
     for s in stems:
@@ -346,7 +348,7 @@ def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
     return qc
 
 def Main():
-    output_csv_path = "cutting_results_2.csv"
+    output_csv_path = "cutting_results_3.csv"
 
     files = list(iter_existing_qasm_files())
     if not files:
