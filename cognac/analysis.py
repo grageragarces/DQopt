@@ -124,7 +124,7 @@ print("="*80)
 
 # # Plot 1: Overall Runtime Comparison
 # fig, ax = plt.subplots(figsize=(10, 6))
-# pre_post_plot = df_complete[df_complete['technique_clean'].isin(['Pre-Partitioning', 'Post-Partitioning'])]
+pre_post_plot = df_complete[df_complete['technique_clean'].isin(['Pre-Partitioning', 'Post-Partitioning'])]
 # if len(pre_post_plot) > 0:
 #     sns.boxplot(data=pre_post_plot, x='technique_clean', y='time_sec', ax=ax, 
 #                 palette=['#2ecc71', '#e74c3c'])
@@ -580,3 +580,130 @@ print("✓ Saved: 12_algorithm_detailed_view.png")
 print("\n" + "="*80)
 print("ANALYSIS COMPLETE")
 print("="*80)
+
+
+# ==== TABLES ====
+
+VALID = {'1_post_partitioning', '2_pre_partitioning'}
+
+# ------------------------------------------------------------
+# Load
+# ------------------------------------------------------------
+def load_data(path="data.csv"):
+    df = pd.read_csv(path)
+
+    # enforce numeric types
+    df["time_sec"] = pd.to_numeric(df["time_sec"], errors="coerce")
+    df["error_rate"] = pd.to_numeric(df["error_rate"], errors="coerce")
+    df["n_qubits"] = pd.to_numeric(df["n_qubits"], errors="coerce")
+
+    # keep only Post + Pre partitioning
+    df = df[df["technique"].isin(VALID)].copy()
+
+    # human-readable names
+    df["technique_readable"] = df["technique"].map(technique_mapping)
+
+    return df
+
+
+# ------------------------------------------------------------
+# Table 1: Best per algorithm (runtime + accuracy)
+# ------------------------------------------------------------
+def build_algorithm_tables(df):
+    algo_groups = df.groupby("algorithm")
+
+    rows_time = []
+    rows_acc = []
+
+    for algo, g in algo_groups:
+
+        # ----- Runtime -----
+        runtime_stats = g.groupby("technique_readable")["time_sec"].median().dropna()
+        if len(runtime_stats) >= 2:
+            best_t = runtime_stats.idxmin()
+            other_t = runtime_stats.drop(best_t).idxmin()
+            rows_time.append({
+                "algorithm": algo,
+                "best time technique (best/other)":
+                    f"{best_t} ({runtime_stats[best_t]:.4f}/{runtime_stats[other_t]:.4f})"
+            })
+
+        # ----- Accuracy -----
+        acc_stats = g.groupby("technique_readable")["error_rate"].median().dropna()
+        if len(acc_stats) >= 2:
+            best_a = acc_stats.idxmin()
+            other_a = acc_stats.drop(best_a).idxmin()
+            rows_acc.append({
+                "algorithm": algo,
+                "best accuracy technique (best/other)":
+                    f"{best_a} ({acc_stats[best_a]:.4f}/{acc_stats[other_a]:.4f})"
+            })
+
+    time_df = pd.DataFrame(rows_time)
+    acc_df = pd.DataFrame(rows_acc)
+
+    time_df.to_csv("paper_figures/algorithm_best_time.csv", index=False)
+    acc_df.to_csv("paper_figures/algorithm_best_accuracy.csv", index=False)
+
+    return time_df, acc_df
+
+
+# ------------------------------------------------------------
+# Table 2: Scaling with qubit range
+# ------------------------------------------------------------
+def build_scaling_tables(df, bin_size=5):
+    df = df.copy()
+
+    # define qubit bins
+    max_q = int(df["n_qubits"].max())
+    bins = list(range(0, max_q + bin_size, bin_size))
+    labels = [f"{bins[i]+1}-{bins[i+1]}" for i in range(len(bins)-1)]
+    df["qubit_range"] = pd.cut(df["n_qubits"], bins=bins, labels=labels, include_lowest=True)
+
+    rows_runtime = []
+    rows_acc = []
+
+    for qr, g in df.groupby("qubit_range"):
+        if g.empty:
+            continue
+
+        # runtime winners
+        rstats = g.groupby("technique_readable")["time_sec"].median().dropna()
+        if len(rstats) >= 1:
+            rows_runtime.append({
+                "qubit range": qr,
+                "best technique (runtime)": rstats.idxmin()
+            })
+
+        # accuracy winners
+        astats = g.groupby("technique_readable")["error_rate"].median().dropna()
+        if len(astats) >= 1:
+            rows_acc.append({
+                "qubit range": qr,
+                "best technique (accuracy)": astats.idxmin()
+            })
+
+    runtime_df = pd.DataFrame(rows_runtime)
+    acc_df = pd.DataFrame(rows_acc)
+
+    runtime_df.to_csv("paper_figures/runtime_scaling.csv", index=False)
+    acc_df.to_csv("paper_figures/accuracy_scaling.csv", index=False)
+
+    return runtime_df, acc_df
+
+
+# ------------------------------------------------------------
+# Wrapper
+# ------------------------------------------------------------
+def build_all_tables(path="data.csv"):
+    df = load_data(path)
+    t1, t2 = build_algorithm_tables(df)
+    s1, s2 = build_scaling_tables(df)
+    return {
+        "algorithm_best_time": t1,
+        "algorithm_best_accuracy": t2,
+        "runtime_scaling": s1,
+        "accuracy_scaling": s2,
+    }
+
+build_all_tables('cutting_results_all.csv')
