@@ -1,4 +1,3 @@
-#https://quantum.cloud.ibm.com 
 from qiskit_ibm_runtime import QiskitRuntimeService
 import os, pathlib, shutil
 from qiskit_ibm_runtime import QiskitRuntimeService
