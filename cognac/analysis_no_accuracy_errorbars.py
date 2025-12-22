@@ -52,16 +52,29 @@ pre_post_plot = df_complete[df_complete['technique_clean'].isin(['Pre-Partitioni
 
 # Plot 5: Runtime Scaling with Problem Size (Number of Qubits)
 def compute_binned_stats(series_n_qubits, series_time, bins):
-    """Compute median and std for binned data."""
+    """Compute median and bootstrapped standard error for binned data."""
     result = []
     for i in range(len(bins)-1):
         mask = (series_n_qubits >= bins[i]) & (series_n_qubits < bins[i+1])
-        subset = series_time[mask]
-        if len(subset) > 0:
+        subset = series_time[mask].dropna()
+        if len(subset) >= 3:  # Need at least 3 points for bootstrap
+            median_val = subset.median()
+            # Bootstrap confidence interval for median
+            bootstrap_medians = [
+                np.median(np.random.choice(subset, len(subset), replace=True)) 
+                for _ in range(1000)
+            ]
+            se = np.std(bootstrap_medians)
+            result.append({
+                'bin_center': (bins[i] + bins[i+1]) / 2,
+                'median': median_val,
+                'se': se
+            })
+        elif len(subset) > 0:  # Fallback for small samples
             result.append({
                 'bin_center': (bins[i] + bins[i+1]) / 2,
                 'median': subset.median(),
-                'std': subset.std()
+                'se': 0  # No error bar for very small samples
             })
     return pd.DataFrame(result)
 
@@ -74,7 +87,8 @@ if len(pre_post_plot) > 0:
         if len(tech_data) > 0:
             stats = compute_binned_stats(tech_data['n_qubits'], tech_data['time_sec'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
+                ax.errorbar(stats['bin_center'], stats['median'], 
+                           yerr=stats['se'],
                            label=technique, marker='o', capsize=5, capthick=2, 
                            linewidth=2, markersize=8, alpha=0.8)
     
@@ -98,7 +112,8 @@ for algo in algorithms:
         if len(tech_data) > 0:
             stats = compute_binned_stats(tech_data['n_qubits'], tech_data['time_sec'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
+                ax.errorbar(stats['bin_center'], stats['median'], 
+                           yerr=stats['se'],
                            label=technique, marker='o', capsize=5, capthick=2,
                            linewidth=2, markersize=8, alpha=0.8)
     
@@ -113,17 +128,17 @@ for algo in algorithms:
     print(f"✓ Saved: 05_alg_{algo_name}.png")
 
 # Plot 6: Accuracy Scaling with Problem Size (Error Rate vs Number of Qubits)
+# NO ERROR BARS VERSION - just median line
 def compute_binned_stats_error(series_n_qubits, series_error, bins):
-    """Compute median and std for binned error data."""
+    """Compute median for binned error data (no error bars)."""
     result = []
     for i in range(len(bins)-1):
         mask = (series_n_qubits >= bins[i]) & (series_n_qubits < bins[i+1])
-        subset = series_error[mask]
+        subset = series_error[mask].dropna()
         if len(subset) > 0:
             result.append({
                 'bin_center': (bins[i] + bins[i+1]) / 2,
-                'median': subset.median(),
-                'std': subset.std()
+                'median': subset.median()
             })
     return pd.DataFrame(result)
 
@@ -134,9 +149,8 @@ if len(pre_post_plot) > 0:
         if len(tech_data) > 0:
             stats = compute_binned_stats_error(tech_data['n_qubits'], tech_data['error_rate'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
-                           label=technique, marker='o', capsize=5, capthick=2,
-                           linewidth=2, markersize=8, alpha=0.8)
+                ax.plot(stats['bin_center'], stats['median'], 
+                       label=technique, marker='o', linewidth=2, markersize=8, alpha=0.8)
     
     ax.set_xlabel('Number of Qubits', fontweight='bold')
     ax.set_ylabel('Error Rate (Distance from Baseline)', fontweight='bold')
@@ -145,9 +159,10 @@ if len(pre_post_plot) > 0:
     plt.tight_layout()
     plt.savefig('paper_figures/06_accuracy_scaling.png', dpi=300, bbox_inches='tight')
     plt.close()
-    print("✓ Saved: 06_accuracy_scaling.png")
+    print("✓ Saved: 06_accuracy_scaling.png (no error bars)")
 
 # Plot 6 (per algorithm): Accuracy Scaling per Algorithm
+# NO ERROR BARS VERSION
 for algo in algorithms:
     fig, ax = plt.subplots(figsize=(8, 5))
     algo_data = df_complete[df_complete['algorithm_clean'] == algo]
@@ -157,9 +172,8 @@ for algo in algorithms:
         if len(tech_data) > 0:
             stats = compute_binned_stats_error(tech_data['n_qubits'], tech_data['error_rate'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
-                           label=technique, marker='o', capsize=5, capthick=2,
-                           linewidth=2, markersize=8, alpha=0.8)
+                ax.plot(stats['bin_center'], stats['median'], 
+                       label=technique, marker='o', linewidth=2, markersize=8, alpha=0.8)
     
     ax.set_xlabel('Number of Qubits', fontweight='bold')
     ax.set_ylabel('Error Rate (Distance from Baseline)', fontweight='bold')
@@ -169,7 +183,7 @@ for algo in algorithms:
     algo_name = algo.lower().replace(' ', '').replace('-', '')
     plt.savefig(f'paper_figures/06_alg_{algo_name}.png', dpi=300, bbox_inches='tight')
     plt.close()
-    print(f"✓ Saved: 06_alg_{algo_name}.png")
+    print(f"✓ Saved: 06_alg_{algo_name}.png (no error bars)")
 
 # Plot 12: Individual Algorithm Detailed View (4-panel comparison)
 algorithms_list = ['Deutsch-Jozsa', 'QFT', 'Portfolio VQE', 'QAOA']
@@ -212,7 +226,7 @@ plt.close()
 print("✓ Saved: 12_algorithm_detailed_view.png")
 
 print("\n" + "="*80)
-print("ANALYSIS COMPLETE - All figures generated with improved axis labels")
+print("ANALYSIS COMPLETE - Runtime with error bars, Accuracy without")
 print("="*80)
 
 
