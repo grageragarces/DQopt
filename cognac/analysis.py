@@ -52,7 +52,7 @@ pre_post_plot = df_complete[df_complete['technique_clean'].isin(['Pre-Partitioni
 
 # Plot 5: Runtime Scaling with Problem Size (Number of Qubits)
 def compute_binned_stats(series_n_qubits, series_time, bins):
-    """Compute mean and std for binned data."""
+    """Compute median and std for binned data."""
     result = []
     for i in range(len(bins)-1):
         mask = (series_n_qubits >= bins[i]) & (series_n_qubits < bins[i+1])
@@ -60,7 +60,7 @@ def compute_binned_stats(series_n_qubits, series_time, bins):
         if len(subset) > 0:
             result.append({
                 'bin_center': (bins[i] + bins[i+1]) / 2,
-                'mean': subset.mean(),
+                'median': subset.median(),
                 'std': subset.std()
             })
     return pd.DataFrame(result)
@@ -74,7 +74,7 @@ if len(pre_post_plot) > 0:
         if len(tech_data) > 0:
             stats = compute_binned_stats(tech_data['n_qubits'], tech_data['time_sec'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['mean'], yerr=stats['std'],
+                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
                            label=technique, marker='o', capsize=5, capthick=2, 
                            linewidth=2, markersize=8, alpha=0.8)
     
@@ -98,7 +98,7 @@ for algo in algorithms:
         if len(tech_data) > 0:
             stats = compute_binned_stats(tech_data['n_qubits'], tech_data['time_sec'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['mean'], yerr=stats['std'],
+                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
                            label=technique, marker='o', capsize=5, capthick=2,
                            linewidth=2, markersize=8, alpha=0.8)
     
@@ -114,7 +114,7 @@ for algo in algorithms:
 
 # Plot 6: Accuracy Scaling with Problem Size (Error Rate vs Number of Qubits)
 def compute_binned_stats_error(series_n_qubits, series_error, bins):
-    """Compute mean and std for binned error data."""
+    """Compute median and std for binned error data."""
     result = []
     for i in range(len(bins)-1):
         mask = (series_n_qubits >= bins[i]) & (series_n_qubits < bins[i+1])
@@ -122,7 +122,7 @@ def compute_binned_stats_error(series_n_qubits, series_error, bins):
         if len(subset) > 0:
             result.append({
                 'bin_center': (bins[i] + bins[i+1]) / 2,
-                'mean': subset.mean(),
+                'median': subset.median(),
                 'std': subset.std()
             })
     return pd.DataFrame(result)
@@ -134,7 +134,7 @@ if len(pre_post_plot) > 0:
         if len(tech_data) > 0:
             stats = compute_binned_stats_error(tech_data['n_qubits'], tech_data['error_rate'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['mean'], yerr=stats['std'],
+                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
                            label=technique, marker='o', capsize=5, capthick=2,
                            linewidth=2, markersize=8, alpha=0.8)
     
@@ -157,7 +157,7 @@ for algo in algorithms:
         if len(tech_data) > 0:
             stats = compute_binned_stats_error(tech_data['n_qubits'], tech_data['error_rate'], qubit_bins)
             if len(stats) > 0:
-                ax.errorbar(stats['bin_center'], stats['mean'], yerr=stats['std'],
+                ax.errorbar(stats['bin_center'], stats['median'], yerr=stats['std'],
                            label=technique, marker='o', capsize=5, capthick=2,
                            linewidth=2, markersize=8, alpha=0.8)
     
@@ -183,8 +183,8 @@ for idx, algo in enumerate(algorithms_list):
     if len(algo_data) > 0:
         # Create grouped bar plot
         summary = algo_data.groupby('technique_clean').agg({
-            'time_sec': 'mean',
-            'error_rate': 'mean'
+            'time_sec': 'median',
+            'error_rate': 'median'
         }).reset_index()
         
         x = np.arange(len(summary))
