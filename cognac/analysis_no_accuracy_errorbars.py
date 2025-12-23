@@ -21,11 +21,25 @@ plt.rcParams.update({
     'font.serif': ['Times New Roman', 'DejaVu Serif'],
 })
 
-output_dir = Path("paper_figures")
+output_dir = Path("paper_figures_corrected")
 output_dir.mkdir(exist_ok=True)
 
 # Load data
 df = pd.read_csv('cutting_results_all.csv')
+
+# ===== DIAGNOSTICS =====
+print("\n" + "="*80)
+print("DATA DIAGNOSTICS")
+print("="*80)
+print(f"Total rows: {len(df)}")
+print(f"Qubit range: {df['n_qubits'].min()} - {df['n_qubits'].max()}")
+print(f"Unique qubit counts: {sorted(df['n_qubits'].unique())}")
+
+# Check for unexpected high qubits
+if df['n_qubits'].max() > 80:
+    print(f"\n⚠️  WARNING: Found data with > 80 qubits! Max = {df['n_qubits'].max()}")
+    print("Data points with > 80 qubits:")
+    print(df[df['n_qubits'] > 80][['algorithm', 'technique', 'n_qubits']].value_counts())
 
 # Clean technique names for better readability
 technique_mapping = {
@@ -80,6 +94,7 @@ def compute_binned_stats(series_n_qubits, series_time, bins):
 
 fig, ax = plt.subplots(figsize=(10, 6))
 if len(pre_post_plot) > 0:
+    # Use bins that make sense for your actual data range
     qubit_bins = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
     
     for technique in ['Pre-Partitioning', 'Post-Partitioning', 'Distribution Only']:
@@ -97,7 +112,7 @@ if len(pre_post_plot) > 0:
     ax.legend(loc='best')
     ax.grid(alpha=0.3, linestyle='--')
     plt.tight_layout()
-    plt.savefig('paper_figures/05_runtime_scaling.png', dpi=300, bbox_inches='tight')
+    plt.savefig('paper_figures_corrected/05_runtime_scaling.png', dpi=300, bbox_inches='tight')
     plt.close()
     print("✓ Saved: 05_runtime_scaling.png")
 
@@ -123,7 +138,7 @@ for algo in algorithms:
     ax.grid(alpha=0.3, linestyle='--')
     plt.tight_layout()
     algo_name = algo.lower().replace(' ', '').replace('-', '')
-    plt.savefig(f'paper_figures/05_alg_{algo_name}.png', dpi=300, bbox_inches='tight')
+    plt.savefig(f'paper_figures_corrected/05_alg_{algo_name}.png', dpi=300, bbox_inches='tight')
     plt.close()
     print(f"✓ Saved: 05_alg_{algo_name}.png")
 
@@ -157,7 +172,7 @@ if len(pre_post_plot) > 0:
     ax.legend(loc='best')
     ax.grid(alpha=0.3, linestyle='--')
     plt.tight_layout()
-    plt.savefig('paper_figures/06_accuracy_scaling.png', dpi=300, bbox_inches='tight')
+    plt.savefig('paper_figures_corrected/06_accuracy_scaling.png', dpi=300, bbox_inches='tight')
     plt.close()
     print("✓ Saved: 06_accuracy_scaling.png (no error bars)")
 
@@ -181,7 +196,7 @@ for algo in algorithms:
     ax.grid(alpha=0.3, linestyle='--')
     plt.tight_layout()
     algo_name = algo.lower().replace(' ', '').replace('-', '')
-    plt.savefig(f'paper_figures/06_alg_{algo_name}.png', dpi=300, bbox_inches='tight')
+    plt.savefig(f'paper_figures_corrected/06_alg_{algo_name}.png', dpi=300, bbox_inches='tight')
     plt.close()
     print(f"✓ Saved: 06_alg_{algo_name}.png (no error bars)")
 
@@ -221,16 +236,20 @@ for idx, algo in enumerate(algorithms_list):
         ax.grid(axis='y', alpha=0.3, linestyle='--')
 
 fig.tight_layout()
-plt.savefig('paper_figures/12_algorithm_detailed_view.png', dpi=300, bbox_inches='tight')
+plt.savefig('paper_figures_corrected/12_algorithm_detailed_view.png', dpi=300, bbox_inches='tight')
 plt.close()
 print("✓ Saved: 12_algorithm_detailed_view.png")
 
 print("\n" + "="*80)
-print("ANALYSIS COMPLETE - Runtime with error bars, Accuracy without")
+print("PLOTS COMPLETE")
 print("="*80)
 
 
-# ==== TABLES ====
+# ==== CORRECTED TABLES ====
+print("\n" + "="*80)
+print("GENERATING CORRECTED TABLES")
+print("="*80)
+
 VALID = {'1_post_partitioning', '2_pre_partitioning'}
 
 def load_data(path="cutting_results_all.csv"):
@@ -270,21 +289,51 @@ def build_algorithm_tables(df):
 
     time_df = pd.DataFrame(rows_time)
     acc_df = pd.DataFrame(rows_acc)
-    time_df.to_csv("paper_figures/algorithm_best_time.csv", index=False)
-    acc_df.to_csv("paper_figures/algorithm_best_accuracy.csv", index=False)
+    time_df.to_csv("paper_figures_corrected/algorithm_best_time.csv", index=False)
+    acc_df.to_csv("paper_figures_corrected/algorithm_best_accuracy.csv", index=False)
     return time_df, acc_df
 
 def build_scaling_tables(df, bin_size=5):
+    """CORRECTED VERSION with proper binning."""
     df = df.copy()
     max_q = int(df["n_qubits"].max())
-    bins = list(range(0, max_q + bin_size, bin_size))
-    labels = [f"{bins[i]+1}-{bins[i+1]}" for i in range(len(bins)-1)]
+    
+    # FIXED: Only create bins up to actual max, not beyond
+    bins = list(range(0, max_q + 1, bin_size))
+    if bins[-1] < max_q:
+        bins.append(max_q + 1)
+    
+    # FIXED: Better labels that match actual bin contents
+    # pd.cut with include_lowest=True: first bin is [bins[0], bins[1]], rest are (bins[i], bins[i+1]]
+    labels = []
+    for i in range(len(bins)-1):
+        if i == 0:
+            # First bin: [0, bins[1]] but qubits typically start at 1
+            labels.append(f"1-{bins[i+1]}")
+        else:
+            # Subsequent bins: (bins[i], bins[i+1]]
+            labels.append(f"{bins[i]+1}-{bins[i+1]}")
+    
+    print(f"\nBinning details:")
+    print(f"  max_q = {max_q}")
+    print(f"  bins = {bins}")
+    print(f"  labels = {labels}")
+    
     df["qubit_range"] = pd.cut(df["n_qubits"], bins=bins, labels=labels, include_lowest=True)
+    
+    # Verify binning
+    print(f"\nData points per bin:")
+    bin_counts = df["qubit_range"].value_counts().sort_index()
+    for label in labels:
+        count = bin_counts.get(label, 0)
+        if count > 0:
+            print(f"  {label}: {count} points")
 
     rows_runtime = []
     rows_acc = []
 
-    for qr, g in df.groupby("qubit_range"):
+    # FIXED: Use observed=True to drop empty categorical bins
+    for qr, g in df.groupby("qubit_range", observed=True):
         if g.empty:
             continue
         rstats = g.groupby("technique_readable")["time_sec"].median().dropna()
@@ -302,14 +351,35 @@ def build_scaling_tables(df, bin_size=5):
 
     runtime_df = pd.DataFrame(rows_runtime)
     acc_df = pd.DataFrame(rows_acc)
-    runtime_df.to_csv("paper_figures/runtime_scaling.csv", index=False)
-    acc_df.to_csv("paper_figures/accuracy_scaling.csv", index=False)
+    runtime_df.to_csv("paper_figures_corrected/runtime_scaling_CORRECTED.csv", index=False)
+    acc_df.to_csv("paper_figures_corrected/accuracy_scaling_CORRECTED.csv", index=False)
     return runtime_df, acc_df
 
 def build_all_tables(path="cutting_results_all.csv"):
     df = load_data(path)
     t1, t2 = build_algorithm_tables(df)
     s1, s2 = build_scaling_tables(df)
+    
+    print("\n" + "="*80)
+    print("TABLE I: RUNTIME SCALING (CORRECTED)")
+    print("="*80)
+    print(s1.to_string(index=False))
+    
+    print("\n" + "="*80)
+    print("TABLE II: ACCURACY SCALING (CORRECTED)")
+    print("="*80)
+    print(s2.to_string(index=False))
+    
+    print("\n" + "="*80)
+    print("ALGORITHM BEST TIME")
+    print("="*80)
+    print(t1.to_string(index=False))
+    
+    print("\n" + "="*80)
+    print("ALGORITHM BEST ACCURACY")
+    print("="*80)
+    print(t2.to_string(index=False))
+    
     return {
         "algorithm_best_time": t1,
         "algorithm_best_accuracy": t2,
@@ -317,4 +387,9 @@ def build_all_tables(path="cutting_results_all.csv"):
         "accuracy_scaling": s2,
     }
 
-build_all_tables('cutting_results_all.csv')
+tables = build_all_tables('cutting_results_all.csv')
+
+print("\n" + "="*80)
+print("ANALYSIS COMPLETE - All figures and tables corrected!")
+print("="*80)
+print(f"Output saved to: paper_figures_corrected/")
