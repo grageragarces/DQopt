@@ -40,9 +40,9 @@ from qiskit import transpile
 # ========================================
 NUM_SAMPLES = 4 #CHANGE #8
 SAMPLER_SHOTS = 100      # shots per sub-experiment
-TRIALS = 1               # repeats per test
+TRIALS = 2               # repeats per test
 PER_TEST_SOFT_CAP = 0    # only start a test if at least this many seconds remain
-RUN_TESTS = {"1", "2"}   # ONLY pre/post partitioning (skip baselines 3,4)
+RUN_TESTS = {"1", "2", "4"}   # ONLY pre/post partitioning (skip baselines 3,4)
 # ========================================
 
 
@@ -158,12 +158,37 @@ def execute_and_save_data_to_csv(
         if not (np.isnan(avg_rec) or np.isnan(exact_ev)) else float("nan")
 
     subA, subB = subcircuits["A"], subcircuits["B"]
-    header = ["test_id","qasm_file","time_sec","reconstructed_val","exact_val","error",
-              "width_sub_A","width_sub_B","qubits_sub_A","qubits_sub_B","width_orig","qubits_orig"]
-    row = [test_id, qasm_file, avg_time, avg_rec,
-           float(np.round(exact_ev, 8)) if not np.isnan(exact_ev) else exact_ev,
-           error, subA.width(), subB.width(), subA.num_qubits, subB.num_qubits,
-           circuit.width(), circuit.num_qubits]
+    
+    # Extract circuit type from filename (e.g., "qaoa", "dj", "qft")
+    circuit_type = qasm_file.split("_")[0] if "_" in qasm_file else ""
+    
+    header = ["origin", "strategy", "communication_noise_multiplier", "local_noise", 
+              "communication_primitive", "num_qubits", "circuit_depth", "partitioned_depth",
+              "num_partitions_requested", "num_partitions_tested", "noise_free_expectation",
+              "noisy_expectation", "zne_expectation", "noisy_error", "zne_error",
+              "error_reduction", "partition_time", "shots", "seed"]
+    
+    row = [
+        test_id,                    # origin
+        qasm_file,                  # strategy
+        avg_time,                   # communication_noise_multiplier (partition time)
+        avg_rec,                    # local_noise (reconstructed value)
+        "",                         # communication_primitive (empty)
+        "",                         # num_qubits (empty for now)
+        float(subA.width()),        # circuit_depth
+        float(subB.width()),        # partitioned_depth
+        float(subA.num_qubits),     # num_partitions_requested
+        float(subB.num_qubits),     # num_partitions_tested
+        circuit.width(),            # noise_free_expectation
+        circuit.num_qubits,         # noisy_expectation
+        circuit_type,               # zne_expectation (circuit type)
+        float(circuit.num_qubits),  # noisy_error
+        test_id,                    # zne_error
+        float(np.round(exact_ev, 8)) if not np.isnan(exact_ev) else exact_ev,  # error_reduction
+        error,                      # partition_time
+        SAMPLER_SHOTS,              # shots
+        ""                          # seed (empty)
+    ]
 
     file_exists = os.path.exists(output_csv_path)
     with open(output_csv_path, "a", newline="") as f:
@@ -260,21 +285,37 @@ def execute_single_and_save_data_to_csv(
     avg_time = round(_mean_clean(trial_times), 3)
     err = abs(avg_rec - exact_ev) if not (math.isnan(avg_rec) or math.isnan(exact_ev)) else float("nan")
 
+    # Extract circuit type from filename
+    circuit_type = qasm_file.split("_")[0] if "_" in qasm_file else ""
+    
     # --- 7) Write one CSV row (keep schema identical to cut path) ---
     header = [
-        "test_id","qasm_file","time_sec","reconstructed_val","exact_val","error",
-        "width_sub_A","width_sub_B","qubits_sub_A","qubits_sub_B","width_orig","qubits_orig"
+        "origin", "strategy", "communication_noise_multiplier", "local_noise", 
+        "communication_primitive", "num_qubits", "circuit_depth", "partitioned_depth",
+        "num_partitions_requested", "num_partitions_tested", "noise_free_expectation",
+        "noisy_expectation", "zne_expectation", "noisy_error", "zne_error",
+        "error_reduction", "partition_time", "shots", "seed"
     ]
     row = [
-        test_id,
-        qasm_file,
-        avg_time,
-        avg_rec,                                 # Sampler avg on transpiled circuit
-        float(np.round(exact_ev, 8)) if not math.isnan(exact_ev) else exact_ev,
-        err,
-        float("nan"), float("nan"), float("nan"), float("nan"),  # N/A (no partition)
-        circuit.width(),                          # original logical width
-        circuit.num_qubits,                       # original logical qubits
+        test_id,                                 # origin
+        qasm_file,                               # strategy
+        avg_time,                                # communication_noise_multiplier
+        avg_rec,                                 # local_noise (Sampler avg on transpiled circuit)
+        "",                                      # communication_primitive (empty)
+        "",                                      # num_qubits (empty)
+        float("nan"),                            # circuit_depth (N/A - no partition)
+        float("nan"),                            # partitioned_depth (N/A - no partition)
+        float("nan"),                            # num_partitions_requested (N/A - no partition)
+        float("nan"),                            # num_partitions_tested (N/A - no partition)
+        circuit.width(),                         # noise_free_expectation (original logical width)
+        circuit.num_qubits,                      # noisy_expectation (original logical qubits)
+        circuit_type,                            # zne_expectation (circuit type)
+        float(circuit.num_qubits),               # noisy_error
+        test_id,                                 # zne_error
+        float(np.round(exact_ev, 8)) if not math.isnan(exact_ev) else exact_ev,  # error_reduction
+        err,                                     # partition_time
+        SAMPLER_SHOTS,                           # shots
+        ""                                       # seed (empty)
     ]
 
     file_exists = os.path.exists(output_csv_path)
@@ -311,8 +352,7 @@ def iter_existing_qasm_files():
     # CHOOSE YOUR STRATEGY (uncomment ONE):
     # ========================================
     
-    idxs = [32]#CHANGE #, 43, 48, 58, 63, 72, 77]
-    # idxs = [32, 35, 43, 45, 48, 50, 58, 60, 63, 65, 72, 75, 77, 80]
+    idxs = [35, 43, 45, 48, 50, 58, 60, 63, 65, 72, 75, 77, 80]
     
     # ========================================
     
