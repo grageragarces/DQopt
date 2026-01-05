@@ -24,8 +24,8 @@ plt.rcParams.update({
 output_dir = Path("paper_figures")
 output_dir.mkdir(exist_ok=True)
 
-# Load data
-df = pd.read_csv('cutting_results_all.csv')
+# Load data - handle inconsistent number of columns
+df = pd.read_csv('cutting_results_all.csv', on_bad_lines='warn')
 
 # Clean technique names for better readability
 technique_mapping = {
@@ -251,7 +251,7 @@ print("="*80)
 VALID = {'1_post_partitioning', '2_pre_partitioning'}
 
 def load_data(path="cutting_results_all.csv"):
-    df = pd.read_csv(path)
+    df = pd.read_csv(path, on_bad_lines='warn')
     df["time_sec"] = pd.to_numeric(df["time_sec"], errors="coerce")
     df["error_rate"] = pd.to_numeric(df["error_rate"], errors="coerce")
     df["n_qubits"] = pd.to_numeric(df["n_qubits"], errors="coerce")
