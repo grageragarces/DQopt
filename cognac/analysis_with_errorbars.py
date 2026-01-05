@@ -27,6 +27,13 @@ output_dir.mkdir(exist_ok=True)
 # Load data - handle inconsistent number of columns
 df = pd.read_csv('cutting_results_all.csv', on_bad_lines='warn')
 
+# Validate data
+if df.empty:
+    raise ValueError("CSV file is empty or could not be read")
+
+print(f"Loaded {len(df)} rows from CSV")
+print(f"Columns: {df.columns.tolist()}")
+
 # Clean technique names for better readability
 technique_mapping = {
     '1_post_partitioning': 'Post-Partitioning',
@@ -48,7 +55,14 @@ df['algorithm_clean'] = df['algorithm'].map(algo_mapping)
 # Filter out rows with missing critical data
 df_complete = df[df['time_sec'].notna() & df['error_rate'].notna()].copy()
 
+print(f"After filtering for complete data: {len(df_complete)} rows")
+print(f"Unique techniques: {df_complete['technique_clean'].unique()}")
+print(f"Unique algorithms: {df_complete['algorithm_clean'].unique()}")
+
 pre_post_plot = df_complete[df_complete['technique_clean'].isin(['Pre-Partitioning', 'Post-Partitioning'])]
+
+# Define qubit bins for all plots
+qubit_bins = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
 
 # Plot 5: Runtime Scaling with Problem Size (Number of Qubits)
 def compute_binned_stats(series_n_qubits, series_time, bins):
@@ -80,8 +94,6 @@ def compute_binned_stats(series_n_qubits, series_time, bins):
 
 fig, ax = plt.subplots(figsize=(10, 6))
 if len(pre_post_plot) > 0:
-    qubit_bins = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
-    
     for technique in ['Pre-Partitioning', 'Post-Partitioning', 'Distribution Only']:
         tech_data = df_complete[df_complete['technique_clean'] == technique]
         if len(tech_data) > 0:
@@ -103,6 +115,10 @@ if len(pre_post_plot) > 0:
 
 # Plot 5 (per algorithm): Runtime Scaling per Algorithm
 algorithms = df_complete['algorithm_clean'].unique()
+if len(algorithms) == 0:
+    print("Warning: No algorithms found in data")
+    algorithms = []
+
 for algo in algorithms:
     fig, ax = plt.subplots(figsize=(8, 5))
     algo_data = df_complete[df_complete['algorithm_clean'] == algo]
