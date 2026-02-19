@@ -1,10 +1,9 @@
 """
 analyse_distribution.py
 ========================
-Compares two distribution strategies across all QASM circuits in ./MQT:
+LOCAL strategy across all QASM circuits in ./MQT:
 
-  LOCAL  — Partition first → then optimise each sub-circuit independently
-  GLOBAL — Optimise the whole circuit first → then partition
+  LOCAL  — Partition first → strip QPD markers → optimise each sub-circuit independently
 
 For every (circuit, num_QPUs) pair the script records:
   • total communication cost   (cross-partition 2-qubit gates = telegate/teledata ops)
@@ -16,10 +15,8 @@ QPUs tested: 2 … min(10, n_qubits)   — each QPU is assigned ≥1 qubit (tigh
 Network topology: fully interconnected (any QPU can communicate with any other)
 
 Parallelism: NUM_WORKERS processes (default 10), one file per worker at a time.
-             Within each worker the global-method optimised circuit is computed once
-             and reused across  all k values, avoiding redundant work.
 
-Output: results.csv
+Output: results.csv  (written row-by-row as results arrive)
 """
 
 import os
@@ -40,7 +37,7 @@ from qiskit_ibm_runtime.fake_provider import FakeBrisbane
 backend = FakeBrisbane()
 # ── Config ────────────────────────────────────────────────────────────────────
 MQT_DIR          = "./MQT"
-OUTPUT_CSV       = "results.csv"
+OUTPUT_CSV       = "results_local.csv"
 MAX_QPUS         = 10
 NUM_WORKERS      = 10
 PARTITION_LABELS = string.ascii_uppercase   # A B C … Z
@@ -58,6 +55,19 @@ def optimise(circ: QuantumCircuit) -> QuantumCircuit:
         optimization_level=3, backend=backend, seed_transpiler=777
     )
     return pm3.run(circ)
+
+def strip_qpd_markers(sc: QuantumCircuit) -> QuantumCircuit:
+    """Remove QPD decomposition markers inserted by partition_problem so the
+    transpiler can handle the subcircuit without hitting unknown gate errors."""
+    qc = QuantumCircuit(sc.num_qubits, name=sc.name)
+    qc.global_phase = sc.global_phase
+    idx_of = {q: sc.find_bit(q).index for q in sc.qubits}
+    for instr in sc.data:
+        if "qpd" in instr.operation.name:
+            continue
+        qc.append(instr.operation, [qc.qubits[idx_of[q]] for q in instr.qubits])
+    return qc
+
 
 # ── Circuit helpers ───────────────────────────────────────────────────────────
 
@@ -133,25 +143,17 @@ def do_partition(circ: QuantumCircuit, k: int) -> tuple:
 
 # ── Per-(k, method) analysis ──────────────────────────────────────────────────
 
-def analyse_one(circ: QuantumCircuit, k: int, method: str,
-                preopt_circ=None) -> dict:
+def analyse_one(circ: QuantumCircuit, k: int) -> dict:
     """
-    Run a single (k, method) experiment.
-
-    Pass preopt_circ for method='global' to reuse an already-optimised circuit
-    across all k values instead of re-running optimise() each time.
+    Run a single (k, local) experiment: partition → strip QPD → optimise subcircuits.
     """
     t_start = time.perf_counter()
+    method  = "local"
 
     if method == "local":
         subcircuits, labels_str = do_partition(circ, k)
-        subcircuits = {lbl: optimise(sc) for lbl, sc in subcircuits.items()}
+        subcircuits = {lbl: optimise(strip_qpd_markers(sc)) for lbl, sc in subcircuits.items()}
         comm_cost   = count_cross_partition_2q(circ, labels_str)
-
-    elif method == "global":
-        opt = preopt_circ if preopt_circ is not None else optimise(circ)
-        subcircuits, labels_str = do_partition(opt, k)
-        comm_cost   = count_cross_partition_2q(opt, labels_str)
 
     else:
         raise ValueError(f"Unknown method: {method}")
@@ -207,13 +209,8 @@ def analyse_one(circ: QuantumCircuit, k: int, method: str,
 
 def file_worker(args: tuple) -> dict:
     """
-    Process one QASM file end-to-end:
-      load → compute orig_2q → optimise once for global → run all (k, method) → return.
-
-    The global-method optimised circuit is computed ONCE here and shared across
-    all k values, so we don't call optimise() repeatedly for the same circuit.
-
-    Returns a dict consumed by the main process.
+    Process one QASM file end-to-end (local method only):
+      load → compute orig_2q → run all k values → return.
     """
     path, alg_name, n_qubits_fname = args
     fname      = os.path.basename(path)
@@ -249,30 +246,22 @@ def file_worker(args: tuple) -> dict:
 
     logs.append(f"  {n_qubits}q | orig_2q={orig_2q} | k=2..{max_k}")
 
-    # Pre-compute the globally-optimised circuit ONCE for all k values.
-    # Avoids calling optimise() inside the inner loop for method='global'.
-    preopt = optimise(circ)
-
     results = []
     for k in range(2, max_k + 1):
-        for method in ("local", "global"):
-            try:
-                r = analyse_one(
-                    circ, k, method,
-                    preopt_circ=preopt if method == "global" else None,
-                )
-                results.append((k, method, r))
-                logs.append(
-                    f"  k={k:2d}  {method:6s}  "
-                    f"comm={r['comm_cost']:4d}  "
-                    f"avg2q={r['avg_2q_per_partition']:.2f}  "
-                    f"avg1q={r['avg_1q_per_partition']:.2f}  "
-                    f"depth={r['avg_depth_per_partition']:.1f}  "
-                    f"t={r['time_sec']:.3f}s"
-                )
-            except Exception as e:
-                logs.append(f"  [WARN] k={k} method={method}: {e}")
-                logs.append(traceback.format_exc())
+        try:
+            r = analyse_one(circ, k)
+            results.append((k, "local", r))
+            logs.append(
+                f"  k={k:2d}  local   "
+                f"comm={r['comm_cost']:4d}  "
+                f"avg2q={r['avg_2q_per_partition']:.2f}  "
+                f"avg1q={r['avg_1q_per_partition']:.2f}  "
+                f"depth={r['avg_depth_per_partition']:.1f}  "
+                f"t={r['time_sec']:.3f}s"
+            )
+        except Exception as e:
+            logs.append(f"  [WARN] k={k} method=local: {e}")
+            logs.append(traceback.format_exc())
 
     return dict(
         ok=True,
@@ -386,71 +375,63 @@ def main():
 
     total       = len(qasm_files)
     header      = build_header()
-    all_rows    = []
     file_times  = []
+    rows_written = 0
     suite_start = time.perf_counter()
     workers     = min(NUM_WORKERS, total)
 
     print(f"Found {total} QASM file(s) in {MQT_DIR}")
-    print(f"Running with {workers} parallel worker(s)\n")
+    print(f"Running with {workers} parallel worker(s) [local only]\n")
 
-    # Submit all files; collect results as they finish (order is non-deterministic,
-    # but we sort the rows before writing so the CSV is always consistent).
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        future_to_fname = {
-            pool.submit(file_worker, task): os.path.basename(task[0])
-            for task in qasm_files
-        }
-
-        files_done = 0
-        for future in as_completed(future_to_fname):
-            fname      = future_to_fname[future]
-            files_done += 1
-
-            try:
-                res = future.result()
-            except Exception as exc:
-                print(f"[{files_done}/{total}] {fname} -- WORKER CRASHED: {exc}")
-                traceback.print_exc()
-                file_times.append(0.0)
-                print_progress(files_done, total, file_times, suite_start)
-                continue
-
-            # Print buffered worker logs now (keeps output readable)
-            print(f"[{files_done}/{total}] {fname}  ({res['file_time']:.1f}s)")
-            for line in res.get("logs", []):
-                print(line)
-
-            # Collect rows
-            if res["ok"]:
-                for k, method, r in res["results"]:
-                    row = build_row(
-                        res["alg_name"], res["n_qubits"], res["orig_2q"],
-                        method, k, r, header,
-                    )
-                    all_rows.append(row)
-
-            file_times.append(res["file_time"])
-            print_progress(files_done, total, file_times, suite_start)
-
-    # Sort for a deterministic, readable CSV: algorithm → qubits → QPUs → method
-    method_order = {"local": 0, "global": 1}
-    col_idx      = {h: i for i, h in enumerate(header)}
-    all_rows.sort(key=lambda r: (
-        r[col_idx["algorithm_name"]],
-        int(r[col_idx["num_qubits"]]      or 0),
-        int(r[col_idx["num_qpus_tested"]] or 0),
-        method_order.get(r[col_idx["method"]], 99),
-    ))
-
-    with open(OUTPUT_CSV, "w", newline="") as f:
-        writer = csv.writer(f)
+    # Open CSV once and keep it open for the entire run so rows are flushed
+    # to disk as soon as each worker finishes — no data lost on a crash.
+    with open(OUTPUT_CSV, "w", newline="") as csv_file:
+        writer = csv.writer(csv_file)
         writer.writerow(header)
-        writer.writerows(all_rows)
+        csv_file.flush()
+
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            future_to_fname = {
+                pool.submit(file_worker, task): os.path.basename(task[0])
+                for task in qasm_files
+            }
+
+            files_done = 0
+            for future in as_completed(future_to_fname):
+                fname      = future_to_fname[future]
+                files_done += 1
+
+                try:
+                    res = future.result()
+                except Exception as exc:
+                    print(f"[{files_done}/{total}] {fname} -- WORKER CRASHED: {exc}")
+                    traceback.print_exc()
+                    file_times.append(0.0)
+                    print_progress(files_done, total, file_times, suite_start)
+                    continue
+
+                # Print buffered worker logs now (keeps output readable)
+                print(f"[{files_done}/{total}] {fname}  ({res['file_time']:.1f}s)")
+                for line in res.get("logs", []):
+                    print(line)
+
+                # Write rows immediately and flush so the CSV is always up-to-date
+                if res["ok"]:
+                    for k, method, r in res["results"]:
+                        row = build_row(
+                            res["alg_name"], res["n_qubits"], res["orig_2q"],
+                            method, k, r, header,
+                        )
+                        writer.writerow(row)
+                        rows_written += 1
+                    csv_file.flush()
+
+                file_times.append(res["file_time"])
+                print_progress(files_done, total, file_times, suite_start)
 
     total_elapsed = time.perf_counter() - suite_start
     print(
-        f"Done -- {len(all_rows)} rows written to {OUTPUT_CSV}  "
+        f"Done -- {rows_written} rows written to {OUTPUT_CSV}  "
         f"(total time: {fmt_seconds(total_elapsed)})"
     )
 

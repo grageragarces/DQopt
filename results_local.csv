@@ -1,0 +1,10 @@
+algorithm_name,num_qubits,original_2q_gate_count,method,num_qpus_tested,num_partitions,total_comm_cost,avg_2q_gates_per_partition,avg_1q_gates_per_partition,avg_depth_per_partition,avg_total_gates_per_partition,2q_gates_partition_A,2q_gates_partition_B,2q_gates_partition_C,2q_gates_partition_D,2q_gates_partition_E,2q_gates_partition_F,2q_gates_partition_G,2q_gates_partition_H,2q_gates_partition_I,2q_gates_partition_J,time_sec
+ae_indep_qiskit,10,54,local,2,2,30,31.0,221.0,168.5,252.0,30,32,,,,,,,,,0.1927
+ae_indep_qiskit,10,54,local,3,3,40,11.3333,81.3333,60.0,92.6667,18,9,7,,,,,,,,0.075
+ae_indep_qiskit,10,54,local,4,4,45,6.0,40.75,30.75,46.75,9,9,3,3,,,,,,,0.0698
+ae_indep_qiskit,10,54,local,5,5,48,3.0,19.8,15.8,22.8,3,3,3,3,3,,,,,,0.0846
+ae_indep_qiskit,10,54,local,6,6,50,2.0,14.0,11.3333,16.0,3,3,3,3,0,0,,,,,0.0692
+ae_indep_qiskit,10,54,local,7,7,51,1.2857,9.1429,7.4286,10.4286,3,3,3,0,0,0,0,,,,0.0656
+ae_indep_qiskit,10,54,local,8,8,52,0.75,5.5,4.5,6.25,3,3,0,0,0,0,0,0,,,0.0804
+ae_indep_qiskit,10,54,local,9,9,53,0.3333,2.6667,2.2222,3.0,3,0,0,0,0,0,0,0,0,,0.1223
+ae_indep_qiskit,10,54,local,10,10,54,0.0,0.4,0.4,0.4,0,0,0,0,0,0,0,0,0,0,0.4541
