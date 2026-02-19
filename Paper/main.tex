@@ -1,0 +1,215 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{cleveref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Distributed Quantum Circuit Optimisation: Evaluating Pre- and Post-Partitioning Strategies}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Maria Gragera Garces}
+\IEEEauthorblockA{\textit{Quantum Software Lab, University of Edinburgh} \\
+Scotland, UK \\
+0009-0000-9018-7445}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Majid Haghparast}
+\IEEEauthorblockA{\textit{Faculty of Information Technology, University of Jyväskylä} \\
+Jyväskylä, Finland \\
+0000-0003-3427-5961}
+}
+
+\maketitle
+
+\begin{abstract}
+As practical distributed quantum architectures emerge, the interplay between quantum circuit optimisation and distribution remains unexplored. Establishing efficient compilation strategies that balance optimisation with distribution requirements becomes crucial for scalable quantum network software stacks. This work presents the first investigation of how circuit optimisation affects distributed quantum circuit performance. 
+We compare three compilation strategies (pre-partitioning optimisation, post-partitioning optimisation, and distribution without optimisation) across four representative quantum algorithms (DJ, QAOA, QFT, and VQE), executed on IBM quantum processors. Using circuit knitting to emulate distribution on current hardware, we investigate scalable strategies that will be essential as quantum networks with true inter-processor quantum channels become operational. 
+Our results show NEW RESULTS !!!! 
+\end{abstract}
+
+\begin{IEEEkeywords}
+Quantum computing, Distributed Quantum Computing, Circuit Optimisation
+\end{IEEEkeywords}
+
+
+\section{Introduction}
+Distributed quantum computing (DQC) represents a critical path toward scalable quantum computation, enabling complex algorithms that exceed the capabilities of individual quantum processors. 
+By connecting multiple quantum processing units through quantum networks, DQC promises to overcome the fundamental limitations imposed by current hardware constraints. 
+
+While fully operational quantum networks with quantum channels between distant processors remain an active area of development, investigating the software compilation strategies for such systems is essential today, especially as quantum network infrastructure evolves from today's metropolitan-scale testbeds to future quantum internet architectures, requiring investigation of the software stack enabling distributed quantum applications.
+
+%However, r
+Realizing practical distributed quantum systems requires addressing a fundamental question in quantum software engineering: 
+how should quantum circuits be optimized when they must be partitioned and distributed across multiple devices?
+Circuit optimisation has proven essential for improving algorithm performance on noisy intermediate-scale quantum (NISQ) devices, 
+that reduce gate counts, 
+minimize circuit depth, 
+and improve overall fidelity \cite{voichick2023cognac, nam2018automated}. % xu2024guoq}. 
+Yet the interplay between optimisation and distribution introduces new complexities whose effects on circuit performance remain largely uncharacterized.
+Traditional optimisation strategies operate on complete, monolithic circuits and leverage global circuit structure. 
+
+In distributed settings, circuits must be partitioned into subcircuits that execute on separate processors, potentially destroying the global patterns that enable effective optimisation. 
+This raises a critical design question for DQC software stacks: should optimisation occur before partitioning to preserve global structure, or after partitioning to target the specific constraints of each subcircuit?
+
+This question has direct implications for the development of practical distributed quantum architectures and compilation frameworks. 
+% As quantum networking for compute transition from theoretical proposals to deployable systems, establishing efficient compilation pipelines will become an essential strategy to reduce resource usage.
+The software stack for distributed quantum computing must determine not only how to partition circuits across network nodes, 
+but also when and where optimisation passes should be applied to maximize performance while minimizing communication overhead.
+
+% To investigate these questions with current quantum hardware, we employ circuit knitting—a technique that decomposes non-local operations into local operations combined with classical post-processing. While circuit knitting introduces sampling overhead that limits scalability, it enables us to study compilation strategies on real quantum processors under realistic noise conditions. Our findings on when and how to apply optimisation in the compilation pipeline provide insights that will remain relevant as quantum network technology matures from emulation-based approaches to systems with native quantum communication channels.
+
+In this work, for the first time, we investigate the interplay between circuit optimisation and distribution through experimentation on real quantum hardware. 
+We compare three distinct compilation strategies that differ in the timing and placement of optimisation relative to circuit partitioning. 
+Using circuit knitting to emulate distributed execution, we evaluate these strategies across four representative quantum algorithms: 
+DJ \cite{deutsch1992rapid}, 
+Quantum Approximate optimisation (QAOA) \cite{farhi2014quantum}, 
+Quantum Fourier transform (QFT) \cite{coppersmith2002approximate}, and 
+Variational Quantum Eigensolver (VQE)\cite{peruzzo2014variational},
+spanning 3 to 85 qubit depths, 
+executed on IBM's Brisbane and Torino quantum processors. 
+
+Our experiments employ the open-source Cognac optimisation library \cite{voichick2023cognac} 
+and the qiskit-addon-cutting package \cite{qiskit-addon-cutting} 
+to implement and compare 
+pre-partitioning optimisation (global optimisation before distribution), 
+post-partitioning optimisation (local optimisation after distribution), 
+ distribution without optimisation,
+and non-distributed but optimized baselines.
+
+NEW RESULTS TO IMPUT !!!!
+% Our key findings reveal that optimisation impacts both accuracy and runtime, 
+% with substantial algorithm-specific variation. 
+
+% Pre-partitioning optimisation achieves superior accuracy across $80\%$ of tested qubit ranges. 
+% Conversely, post-partitioning optimisation generally delivers faster execution times, 
+% reducing runtime by $6-42\%$ across our benchmark suite. 
+% These results, if validated by further work, provide actionable guidance for the design of compilation frameworks for distributed quantum computing. 
+
+The remainder of this paper is organized as follows. 
+Section \ref{sec:background} provides background on circuit knitting and quantum circuit optimisation. 
+Section \ref{sec:method} describes our experimental methodology, including benchmark selection, optimisation techniques, and experimental setup. 
+Section \ref{sec:results} presents our results on accuracy and runtime performance. 
+Section \ref{sec:disc} discusses the implications of our findings for distributed quantum software stacks and identifies directions for future work.
+
+\section{Background} \label{sec:background}
+
+To explore optimisation strategies for distributed quantum computing, 
+we must first establish two key enabling technologies: 
+circuit knitting, which allows us to emulate distributed execution on today's quantum hardware, 
+and circuit optimisation, which is essential in reducing expensive quantum compute resource usage. 
+
+\subsection{Circuit knitting}
+Circuit knitting enables the execution of distributed quantum algorithms on current monolithic quantum hardware 
+by decomposing non-local operations into local operations combined with classical post-processing \cite{bravyi2016trading}. 
+In the absence of quantum networks with operational quantum channels between devices, 
+circuit knitting provides a practical approach for investigating distributed quantum compilation strategies.
+The technique works by decomposing two-qubit gates that span different quantum processing units (non-local) 
+into a sum of local operations, weighted by quasi-probability coefficients. 
+This decomposition introduces an exponential classical overhead correlated to the number of emulated non-local operations \cite{jing2025circuit}, 
+limiting scalability but enabling small-scale investigations on real quantum devices, 
+essential given the limitations of classical simulators in accurately modeling quantum noise and device characteristics.
+
+While circuit knitting will be replaced by native quantum channels, the core compilation question remains relevant: should optimisation occur before or after circuit partitioning? This emulation-based approach yields insights for real quantum networks, where communication costs, entanglement distribution, and topology constraints impose similar distribution challenges.
+
+\subsection{Optimisation of Quantum Circuits}
+Quantum circuit optimisation has emerged as a critical technique for improving the performance of quantum computers given an input set of commands. 
+By exploiting gate identities and equivalences, thus optimisation passes can reduce circuit depth, gate count, and overall noise accumulation without altering the implemented unitary operation. 
+optimisation techniques include: 
+gate cancellation (removes redundant operations) \cite{nam2018automated}, 
+circuit resynthesis (reconstructs circuit segments using fewer gates) \cite{lau2025lazy}, 
+and topology-aware routing (minimizes the overhead of mapping logical circuits to physical devices) \cite{davis2020towards}. 
+
+The Cognac optimisation library \cite{voichick2023cognac}, which we employ in this work, 
+provides a comprehensive suite of these optimisation techniques, 
+including commutation-based optimisation, template matching, and algebraic rewriting rules.
+
+Despite extensive progress in quantum circuit optimisation, 
+the interplay between circuit optimisation and distribution has not been explored.
+
+\section{Methodology}\label{sec:method}
+To evaluate the impact of optimisation timing in distributed quantum compilation,
+we constructed an experimental framework that systematically varies
+when circuit optimisation is applied relative to circuit partitioning.
+We compare multiple compilation pipelines across a fixed set of quantum algorithms,
+using consistent partitioning, execution, and measurement procedures.
+
+\subsection{Benchmark Circuits}
+
+We selected four representative quantum algorithms 
+from the MQT Bench benchmark suite \cite{quetschlich2023mqt}, 
+each with different characteristics and qubit requirements:
+
+\begin{itemize}
+\item Deutsch-Jozsa (DJ): 3-80 qubits
+\item Quantum Approximate Optimisation Algorithm (QAOA): 3-15 qubits
+\item Quantum Fourier Transform (QFT): 3-80 qubits
+\item Variational Quantum Eigensolver (VQE): 3-17 qubits
+\end{itemize}
+
+These algorithms provide a diverse set of circuit structures and depths, 
+allowing us to test the generalizability of our findings across different algorithmic patterns.
+
+\subsection{Optimisation and Distribution Techniques}
+We evaluated three techniques that differ in when optimisation and partitioning occur in the compilation pipeline.
+
+\begin{itemize}
+\item \textit{Post-Partitioning Optimisation:} The circuit is first partitioned into subcircuits, then each subcircuit is independently optimized using Cognac, followed by circuit knitting implementation and execution on quantum devices. This approach allows optimisation to target the specific structure of each subcircuit after distribution boundaries are established.
+\item \textit{Pre-Partitioning Optimisation:} The full circuit is first optimized globally using Cognac, then partitioned into subcircuits, followed by circuit knitting implementation and execution. This approach preserves global optimisation opportunities before distribution constraints are introduced.
+% \item \textit{Only Pre-Optimisation (Baseline):} The circuit is optimized but not partitioned or distributed. This serves as our baseline for comparison, representing the best performance achievable without distribution.
+\item \textit{Only Distribution (Baseline):} The circuit is partitioned and distributed without any optimisation. This isolates the effects of distribution alone and demonstrates the necessity of optimisation in the distributed setting.
+\end{itemize}
+
+The pipeline of post- and pre- partitioning is illustrated in Figure \ref{fig_tech}.
+
+\begin{figure}[htbp!]
+    \centering
+    \includegraphics[width=0.45\textwidth]{Techniques.png}
+% \caption{Compilation pipeline comparison for pre-partitioning and post-partitioning optimisation techniques. Pre-partitioning optimisation (right) applies global optimisation before circuit partitioning, preserving circuit-wide patterns and redundancies. Post-partitioning optimisation (left) partitions the circuit first, then independently optimizes each subcircuit, enabling targeted local optimisations that account for the specific structure of distributed execution.}
+\caption{Compilation pipeline comparison. Pre-partitioning (right) optimizes globally before partitioning; post-partitioning (left) partitions first then optimizes each subcircuit locally.}
+\label{fig_tech}
+\end{figure}
+
+\subsection{Experimental Setup}
+
+We used qiskit-addon-cutting \cite{qiskit-addon-cutting} to partition circuits into two subcircuits for execution on IBM's Brisbane and Torino quantum processors. Circuit optimisation employed Cognac \cite{voichick2023cognac}. 
+All strategies were tested for each circuit with two execution rounds with 200 shots total.
+We measured two primary metrics:
+
+\begin{itemize}
+\item Runtime: Total execution time from circuit submission to result retrieval, providing insight into the computational efficiency of each technique.
+\item Error Rate: Deviation from the baseline (only pre-optimisation) results, quantifying the accuracy loss introduced by distribution and the effectiveness of optimisation in mitigating these errors.
+\end{itemize}
+
+It is important to note that qubit ranges 31-35, 41-50, 56-65, and 71-80 are not shown in the table data due to hardware availability constraints and circuit knitting's exponential post-processing overhead leading to timeouts for certain circuit size ranges.
+The analysis includes only ranges where valid measurements (yielding physically plausible results) were successfully obtained.
+
+\section{Results} \label{sec:results}
+NEW RESULTS TO INPUT !!!!
+
+\section{Discussion}\label{sec:disc}
+NEW RESULTS TO INPUT !!!!
+
+% \subsection{Limitations and Future Work} %NO LONGER FULLY APPLICABLE
+% Our benchmark suite represents a subset of quantum algorithms; 
+% which should be explanded to provide broader generalizability. 
+
+% Circuit sizes were constrained by NISQ device limitations; larger-scale investigations will be crucial as hardware matures. Replicating on alternative platforms with higher shot counts and multiple optimisation libraries would validate generalizability.
+
+% Most significantly, extending this investigation to distributed devices connected by quantum networks with native quantum channels represents a critical direction. True networked systems will introduce communication latency, limited entanglement resources, and topology constraints that may amplify or alter the optimisation tradeoffs we observe, establishing whether our compilation principles transfer directly or require network-aware adaptations.
+
+\section*{Acknowledgment}
+This research was supported by the EPSRC UK Quantum Technologies Programme under grant EP/T001062/1 and VeriQloud.
+
+\bibliographystyle{IEEEtranS}
+\bibliography{references}
+
+\end{document}
