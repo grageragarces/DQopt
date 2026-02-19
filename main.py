@@ -10,10 +10,14 @@ For every (circuit, num_QPUs) pair the script records:
   • total communication cost   (cross-partition 2-qubit gates = telegate/teledata ops)
   • 2-qubit gate count per partition
   • average 2-qubit gates across partitions
-  • wall-clock time for the whole process
+  • wall-clock time for the (k, method) task
 
 QPUs tested: 2 … min(10, n_qubits)   — each QPU is assigned ≥1 qubit (tight allocation)
 Network topology: fully interconnected (any QPU can communicate with any other)
+
+Parallelism: NUM_WORKERS processes (default 10), one file per worker at a time.
+             Within each worker the global-method optimised circuit is computed once
+             and reused across all k values, avoiding redundant work.
 
 Output: results.csv
 """
@@ -22,45 +26,50 @@ import os
 import re
 import csv
 import time
-import math
 import string
 import traceback
-from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import SparsePauliOp
+from qiskit_addon_cutting import partition_problem 
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit.primitives import BackendSamplerV2 as Sampler
+from qiskit_ibm_runtime.fake_provider import FakeBrisbane
+ 
+backend = FakeBrisbane()
 
-# qiskit-addon-cutting ≥ 0.9
-from qiskit_addon_cutting import partition_problem
-
-# ── optional cognac optimiser (silent no-op if unavailable) ──────────────────
-def optimise(circ: QuantumCircuit) -> QuantumCircuit:
-    """Run cognac circuit optimisation; fall back to identity if not available."""
-    try:
-        from cognac.passmanager import cognac_optimization_stage  # type: ignore
-        pm = cognac_optimization_stage()
-        return pm.run(circ)
-    except Exception:
-        return circ
+# ── Config ────────────────────────────────────────────────────────────────────
+MQT_DIR          = "./MQT"
+OUTPUT_CSV       = "results.csv"
+MAX_QPUS         = 10
+NUM_WORKERS      = 10
+PARTITION_LABELS = string.ascii_uppercase   # A B C … Z
 # ─────────────────────────────────────────────────────────────────────────────
 
-MQT_DIR   = "./MQT"
-OUTPUT_CSV = "results.csv"
-MAX_QPUS  = 10
-PARTITION_LABELS = string.ascii_uppercase  # A B C … Z (we'll never exceed 10)
 
+def optimise(circ: QuantumCircuit) -> QuantumCircuit:
+    # try:
+    #     from cognac.passmanager import cognac_optimization_stage  # type: ignore
+    #     return cognac_optimization_stage().run(circ)
+    # except Exception:
+    #     return circ
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+    pm3 = generate_preset_pass_manager(
+        optimization_level=3, backend=backend, seed_transpiler=777
+    )
+    return pm3.run(circ)
+
+# ── Circuit helpers ───────────────────────────────────────────────────────────
 
 def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
-    """Strip measurements, conditions, and classical bits from a circuit."""
+    """Strip measurements, conditions, and classical bits."""
     qc = QuantumCircuit(circ.num_qubits, name=circ.name)
     qc.global_phase = circ.global_phase
     idx_of = {q: circ.find_bit(q).index for q in circ.qubits}
     for instr in circ.data:
         op   = instr.operation
-        qids = [idx_of[q] for q in instr.qubits]
-        qnew = [qc.qubits[i] for i in qids]
+        qnew = [qc.qubits[idx_of[q]] for q in instr.qubits]
         if op.name == "measure":
             continue
         op2 = op.copy()
@@ -73,48 +82,23 @@ def drop_classical(circ: QuantumCircuit) -> QuantumCircuit:
 
 
 def load_circuit(path: str) -> QuantumCircuit:
-    qc = QuantumCircuit.from_qasm_file(path)
-    return drop_classical(qc)
-
-
-def iter_qasm_files(folder: str):
-    """Yield (path, algorithm_name, n_qubits) for every .qasm file in folder."""
-    for fname in sorted(os.listdir(folder)):
-        if not fname.endswith(".qasm"):
-            continue
-        path = os.path.join(folder, fname)
-        stem = fname[:-5]  # strip .qasm
-        # Algorithm name = everything before the trailing _<digits>
-        m = re.match(r"^(.+?)_(\d+)$", stem)
-        if m:
-            alg_name = m.group(1)
-            n_qubits  = int(m.group(2))
-        else:
-            alg_name = stem
-            n_qubits  = None          # will be filled from the circuit
-        yield path, alg_name, n_qubits
+    return drop_classical(QuantumCircuit.from_qasm_file(path))
 
 
 def make_partition_labels(n_qubits: int, k: int) -> str:
     """
     Distribute n_qubits across k partitions as evenly as possible.
-    Returns a string of length n_qubits, e.g. 'AABBBC' for n=6, k=3.
-    Qubits are allocated sequentially: first base=n//k qubits per partition,
-    with the first (n % k) partitions receiving one extra qubit.
+    e.g. n=7, k=3 → 'AAABBCC'
     """
     base, extra = divmod(n_qubits, k)
     labels = []
     for p in range(k):
-        size = base + (1 if p < extra else 0)
-        labels.extend([PARTITION_LABELS[p]] * size)
+        labels.extend([PARTITION_LABELS[p]] * (base + (1 if p < extra else 0)))
     return "".join(labels)
 
 
 def count_cross_partition_2q(circ: QuantumCircuit, partition_map: str) -> int:
-    """
-    Count 2-qubit gates in `circ` whose two qubits belong to different partitions.
-    This equals the number of telegate/teledata operations required.
-    """
+    """Number of 2-qubit gates whose qubits span different partitions (= comm cost)."""
     count = 0
     for instr in circ.data:
         if len(instr.qubits) == 2:
@@ -127,93 +111,152 @@ def count_cross_partition_2q(circ: QuantumCircuit, partition_map: str) -> int:
 
 def count_2q_per_subcircuit(subcircuits: dict) -> dict:
     """
-    Count 2-qubit gates inside each sub-circuit returned by partition_problem.
-    QPD marker operations (qpd_1q / qpd_2q) are excluded — they are artefacts
-    of the cutting decomposition, not genuine local 2-qubit interactions.
+    2-qubit gate count per sub-circuit, excluding QPD decomposition markers
+    (qpd_1q / qpd_2q) which are cutting artefacts, not real interactions.
     """
-    result = {}
-    for label, sc in subcircuits.items():
-        count = sum(
-            1
-            for instr in sc.data
-            if len(instr.qubits) == 2
-            and "qpd" not in instr.operation.name
+    return {
+        lbl: sum(
+            1 for instr in sc.data
+            if len(instr.qubits) == 2 and "qpd" not in instr.operation.name
         )
-        result[label] = count
-    return result
+        for lbl, sc in subcircuits.items()
+    }
 
 
 def do_partition(circ: QuantumCircuit, k: int) -> tuple:
-    """
-    Partition `circ` into k sub-circuits using qiskit-addon-cutting.
-    Returns (subcircuits_dict, partition_label_string) or raises on failure.
-    """
-    n = circ.num_qubits
+    n          = circ.num_qubits
     labels_str = make_partition_labels(n, k)
-    obs = SparsePauliOp(["Z" * n])
-    pp = partition_problem(
-        circuit=circ,
-        partition_labels=labels_str,
-        observables=obs.paulis,
-    )
+    obs        = SparsePauliOp(["Z" * n])
+    pp         = partition_problem(circuit=circ, partition_labels=labels_str,
+                                   observables=obs.paulis)
     return pp.subcircuits, labels_str
 
 
-# ── Core analysis ─────────────────────────────────────────────────────────────
+# ── Per-(k, method) analysis ──────────────────────────────────────────────────
 
-def analyse_circuit(circ: QuantumCircuit, k: int, method: str) -> dict:
+def analyse_one(circ: QuantumCircuit, k: int, method: str,
+                preopt_circ=None) -> dict:
     """
-    Run one (circuit, k, method) experiment.
+    Run a single (k, method) experiment.
 
-    method == 'local'  → partition first, then optimise each sub-circuit
-    method == 'global' → optimise whole circuit first, then partition
-
-    Returns a dict of result fields.
+    Pass preopt_circ for method='global' to reuse an already-optimised circuit
+    across all k values instead of re-running optimise() each time.
     """
     t_start = time.perf_counter()
 
     if method == "local":
-        # 1. Partition the original circuit
         subcircuits, labels_str = do_partition(circ, k)
-        # 2. Optimise each sub-circuit independently
         subcircuits = {lbl: optimise(sc) for lbl, sc in subcircuits.items()}
-        # Communication cost is measured on the ORIGINAL circuit before opt
-        comm_cost = count_cross_partition_2q(circ, labels_str)
+        comm_cost   = count_cross_partition_2q(circ, labels_str)
 
     elif method == "global":
-        # 1. Optimise the whole circuit
-        opt_circ = optimise(circ)
-        # 2. Partition the optimised circuit
-        subcircuits, labels_str = do_partition(opt_circ, k)
-        # Communication cost is measured on the OPTIMISED circuit
-        comm_cost = count_cross_partition_2q(opt_circ, labels_str)
+        opt = preopt_circ if preopt_circ is not None else optimise(circ)
+        subcircuits, labels_str = do_partition(opt, k)
+        comm_cost   = count_cross_partition_2q(opt, labels_str)
 
     else:
         raise ValueError(f"Unknown method: {method}")
 
-    elapsed = time.perf_counter() - t_start
-
-    # Per-partition 2Q gate counts (QPD markers excluded)
-    per_part = count_2q_per_subcircuit(subcircuits)
-
-    # Number of non-empty partitions actually produced
+    elapsed      = time.perf_counter() - t_start
+    per_part     = count_2q_per_subcircuit(subcircuits)
     n_partitions = len(subcircuits)
-
-    two_q_counts = [per_part.get(PARTITION_LABELS[p], 0) for p in range(n_partitions)]
-    avg_2q = sum(two_q_counts) / n_partitions if n_partitions else float("nan")
+    counts       = [per_part.get(PARTITION_LABELS[p], 0) for p in range(n_partitions)]
+    avg_2q       = sum(counts) / n_partitions if n_partitions else float("nan")
 
     return {
-        "n_partitions": n_partitions,
-        "comm_cost": comm_cost,
+        "n_partitions":         n_partitions,
+        "comm_cost":            comm_cost,
         "avg_2q_per_partition": round(avg_2q, 4),
-        "per_partition_2q": per_part,   # dict keyed by partition label
-        "time_sec": round(elapsed, 4),
+        "per_partition_2q":     per_part,
+        "time_sec":             round(elapsed, 4),
     }
 
 
-# ── CSV writer ────────────────────────────────────────────────────────────────
+# ── Worker (runs in a child process) ─────────────────────────────────────────
 
-def build_header(max_partitions: int) -> list:
+def file_worker(args: tuple) -> dict:
+    """
+    Process one QASM file end-to-end:
+      load → compute orig_2q → optimise once for global → run all (k, method) → return.
+
+    The global-method optimised circuit is computed ONCE here and shared across
+    all k values, so we don't call optimise() repeatedly for the same circuit.
+
+    Returns a dict consumed by the main process.
+    """
+    path, alg_name, n_qubits_fname = args
+    fname      = os.path.basename(path)
+    file_start = time.perf_counter()
+    logs       = []
+
+    # ── Load ──
+    try:
+        circ = load_circuit(path)
+    except Exception as e:
+        return dict(ok=False, alg_name=alg_name, fname=fname,
+                    logs=[f"  [SKIP -- load error] {e}"],
+                    file_time=time.perf_counter() - file_start, error=str(e))
+
+    n = circ.num_qubits
+    if n_qubits_fname is not None and n_qubits_fname != n:
+        logs.append(
+            f"  [WARN] filename says {n_qubits_fname}q but circuit has {n}q "
+            f"-- using circuit value"
+        )
+    n_qubits = n
+
+    orig_2q = sum(
+        1 for instr in circ.data
+        if len(instr.qubits) == 2 and instr.operation.name != "barrier"
+    )
+
+    max_k = min(MAX_QPUS, n_qubits)
+    if max_k < 2:
+        return dict(ok=False, alg_name=alg_name, fname=fname,
+                    logs=[f"  [SKIP -- only {n_qubits} qubit(s), need >=2]"],
+                    file_time=time.perf_counter() - file_start, error=None)
+
+    logs.append(f"  {n_qubits}q | orig_2q={orig_2q} | k=2..{max_k}")
+
+    # Pre-compute the globally-optimised circuit ONCE for all k values.
+    # Avoids calling optimise() inside the inner loop for method='global'.
+    preopt = optimise(circ)
+
+    results = []
+    for k in range(2, max_k + 1):
+        for method in ("local", "global"):
+            try:
+                r = analyse_one(
+                    circ, k, method,
+                    preopt_circ=preopt if method == "global" else None,
+                )
+                results.append((k, method, r))
+                logs.append(
+                    f"  k={k:2d}  {method:6s}  "
+                    f"comm={r['comm_cost']:4d}  "
+                    f"avg2q={r['avg_2q_per_partition']:.2f}  "
+                    f"t={r['time_sec']:.3f}s"
+                )
+            except Exception as e:
+                logs.append(f"  [WARN] k={k} method={method}: {e}")
+                logs.append(traceback.format_exc())
+
+    return dict(
+        ok=True,
+        alg_name=alg_name,
+        fname=fname,
+        n_qubits=n_qubits,
+        orig_2q=orig_2q,
+        results=results,
+        logs=logs,
+        file_time=round(time.perf_counter() - file_start, 3),
+        error=None,
+    )
+
+
+# ── CSV helpers ───────────────────────────────────────────────────────────────
+
+def build_header() -> list:
     base = [
         "algorithm_name",
         "num_qubits",
@@ -224,32 +267,66 @@ def build_header(max_partitions: int) -> list:
         "total_comm_cost",
         "avg_2q_gates_per_partition",
     ]
-    partition_cols = [f"2q_gates_partition_{PARTITION_LABELS[i]}" for i in range(max_partitions)]
-    base += partition_cols + ["time_sec"]
-    return base
+    partition_cols = [f"2q_gates_partition_{PARTITION_LABELS[i]}" for i in range(MAX_QPUS)]
+    return base + partition_cols + ["time_sec"]
 
 
-def build_row(
-    alg_name, n_qubits, orig_2q, method, k, result, header
-) -> list:
+def build_row(alg_name, n_qubits, orig_2q, method, k, result, header) -> list:
     per_part = result["per_partition_2q"]
     row = {
-        "algorithm_name":             alg_name,
-        "num_qubits":                 n_qubits,
-        "original_2q_gate_count":     orig_2q,
-        "method":                     method,
-        "num_qpus_tested":            k,
-        "num_partitions":             result["n_partitions"],
-        "total_comm_cost":            result["comm_cost"],
-        "avg_2q_gates_per_partition": result["avg_2q_per_partition"],
-        "time_sec":                   result["time_sec"],
+        "algorithm_name":              alg_name,
+        "num_qubits":                  n_qubits,
+        "original_2q_gate_count":      orig_2q,
+        "method":                      method,
+        "num_qpus_tested":             k,
+        "num_partitions":              result["n_partitions"],
+        "total_comm_cost":             result["comm_cost"],
+        "avg_2q_gates_per_partition":  result["avg_2q_per_partition"],
+        "time_sec":                    result["time_sec"],
     }
-    # Fill per-partition columns
     for col in header:
         if col.startswith("2q_gates_partition_"):
-            lbl = col[-1]  # single letter
-            row[col] = per_part.get(lbl, "")  # empty = NaN in the CSV
+            row[col] = per_part.get(col[-1], "")
     return [row.get(h, "") for h in header]
+
+
+# ── Formatting helpers (main process only) ───────────────────────────────────
+
+def fmt_seconds(s: float) -> str:
+    s = int(s)
+    h, rem = divmod(s, 3600)
+    m, sec = divmod(rem, 60)
+    if h:   return f"{h}h {m}m {sec}s"
+    if m:   return f"{m}m {sec}s"
+    return f"{sec}s"
+
+
+def print_progress(files_done: int, total: int,
+                   file_times: list, suite_start: float) -> None:
+    pct     = 100.0 * files_done / total
+    elapsed = time.perf_counter() - suite_start
+    avg_ft  = sum(file_times) / len(file_times) if file_times else None
+    eta_str = fmt_seconds(avg_ft * (total - files_done)) if avg_ft else "?"
+    filled  = int(32 * files_done / total)
+    bar     = "#" * filled + "-" * (32 - filled)
+    print(
+        f"\n  Progress: [{bar}] {pct:5.1f}%"
+        f"  |  {files_done}/{total} files"
+        f"  |  elapsed {fmt_seconds(elapsed)}"
+        f"  |  ETA {eta_str}\n",
+        flush=True,
+    )
+
+
+# ── Internal: parse one directory entry ──────────────────────────────────────
+
+def _parse_qasm_entry(fname: str) -> tuple:
+    path = os.path.join(MQT_DIR, fname)
+    stem = fname[:-5]
+    m    = re.match(r"^(.+?)_(\d+)$", stem)
+    if m:
+        return path, m.group(1), int(m.group(2))
+    return path, stem, None
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -259,110 +336,89 @@ def main():
         print(f"[ERROR] MQT directory not found: {MQT_DIR}")
         return
 
-    qasm_files = list(iter_qasm_files(MQT_DIR))
+    qasm_files = [
+        _parse_qasm_entry(fname)
+        for fname in sorted(os.listdir(MQT_DIR))
+        if fname.endswith(".qasm")
+    ]
     if not qasm_files:
         print(f"[ERROR] No .qasm files found in {MQT_DIR}")
         return
 
-    total_files = len(qasm_files)
-    print(f"Found {total_files} QASM file(s) in {MQT_DIR}\n")
-
-    header      = build_header(MAX_QPUS)
-    rows        = []
+    total       = len(qasm_files)
+    header      = build_header()
+    all_rows    = []
+    file_times  = []
     suite_start = time.perf_counter()
-    file_times  = []  # wall time per completed file, used for rolling ETA
+    workers     = min(NUM_WORKERS, total)
 
-    def fmt_seconds(s: float) -> str:
-        s = int(s)
-        h, rem = divmod(s, 3600)
-        m, sec = divmod(rem, 60)
-        if h:
-            return f"{h}h {m}m {sec}s"
-        if m:
-            return f"{m}m {sec}s"
-        return f"{sec}s"
+    print(f"Found {total} QASM file(s) in {MQT_DIR}")
+    print(f"Running with {workers} parallel worker(s)\n")
 
-    def print_progress(files_done: int) -> None:
-        pct       = 100.0 * files_done / total_files
-        elapsed   = time.perf_counter() - suite_start
-        avg_file  = sum(file_times) / len(file_times) if file_times else None
-        eta_str   = fmt_seconds(avg_file * (total_files - files_done)) if avg_file else "?"
-        bar_width = 32
-        filled    = int(bar_width * files_done / total_files)
-        bar       = "#" * filled + "-" * (bar_width - filled)
-        print(
-            f"\n  Progress: [{bar}] {pct:5.1f}%"
-            f"  |  {files_done}/{total_files} files"
-            f"  |  elapsed {fmt_seconds(elapsed)}"
-            f"  |  ETA {eta_str}\n",
-            flush=True,
-        )
+    # Submit all files; collect results as they finish (order is non-deterministic,
+    # but we sort the rows before writing so the CSV is always consistent).
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        future_to_fname = {
+            pool.submit(file_worker, task): os.path.basename(task[0])
+            for task in qasm_files
+        }
 
-    for file_idx, (path, alg_name, n_qubits_fname) in enumerate(qasm_files, start=1):
-        fname      = os.path.basename(path)
-        file_start = time.perf_counter()
-        print(f"[{file_idx}/{total_files}] Loading  {fname} ...", end=" ", flush=True)
+        files_done = 0
+        for future in as_completed(future_to_fname):
+            fname      = future_to_fname[future]
+            files_done += 1
 
-        try:
-            circ = load_circuit(path)
-        except Exception as e:
-            print(f"[SKIP -- load error] {e}")
-            file_times.append(time.perf_counter() - file_start)
-            print_progress(file_idx)
-            continue
+            try:
+                res = future.result()
+            except Exception as exc:
+                print(f"[{files_done}/{total}] {fname} -- WORKER CRASHED: {exc}")
+                traceback.print_exc()
+                file_times.append(0.0)
+                print_progress(files_done, total, file_times, suite_start)
+                continue
 
-        n = circ.num_qubits
-        if n_qubits_fname is not None and n_qubits_fname != n:
-            print(
-                f"[WARN] filename says {n_qubits_fname} qubits but circuit has {n} -- "
-                f"using circuit value"
-            )
-        n_qubits = n
+            # Print buffered worker logs now (keeps output readable)
+            print(f"[{files_done}/{total}] {fname}  ({res['file_time']:.1f}s)")
+            for line in res.get("logs", []):
+                print(line)
 
-        # Original 2-qubit gate count -- before any optimisation or partitioning
-        orig_2q = sum(
-            1 for instr in circ.data
-            if len(instr.qubits) == 2 and instr.operation.name != "barrier"
-        )
-
-        # QPU range: 2 ... min(MAX_QPUS, n)  (each QPU must hold >= 1 qubit)
-        max_k = min(MAX_QPUS, n_qubits)
-        if max_k < 2:
-            print(f"[SKIP -- only {n_qubits} qubit(s), need >= 2 for distribution]")
-            file_times.append(time.perf_counter() - file_start)
-            print_progress(file_idx)
-            continue
-
-        print(f"{n_qubits}q -- testing k = 2...{max_k}")
-
-        for k in range(2, max_k + 1):
-            for method in ("local", "global"):
-                try:
-                    result = analyse_circuit(circ, k, method)
-                    row = build_row(alg_name, n_qubits, orig_2q, method, k, result, header)
-                    rows.append(row)
-                    print(
-                        f"  k={k:2d}  {method:6s}  "
-                        f"comm={result['comm_cost']:4d}  "
-                        f"avg2q={result['avg_2q_per_partition']:.2f}  "
-                        f"t={result['time_sec']:.3f}s"
+            # Collect rows
+            if res["ok"]:
+                for k, method, r in res["results"]:
+                    row = build_row(
+                        res["alg_name"], res["n_qubits"], res["orig_2q"],
+                        method, k, r, header,
                     )
-                except Exception as e:
-                    print(f"  [WARN] k={k} method={method}: {e}")
-                    traceback.print_exc()
+                    all_rows.append(row)
 
-        file_times.append(time.perf_counter() - file_start)
-        print_progress(file_idx)
+            file_times.append(res["file_time"])
+            print_progress(files_done, total, file_times, suite_start)
 
-    # Write CSV
+    # Sort for a deterministic, readable CSV: algorithm → qubits → QPUs → method
+    method_order = {"local": 0, "global": 1}
+    col_idx      = {h: i for i, h in enumerate(header)}
+    all_rows.sort(key=lambda r: (
+        r[col_idx["algorithm_name"]],
+        int(r[col_idx["num_qubits"]]      or 0),
+        int(r[col_idx["num_qpus_tested"]] or 0),
+        method_order.get(r[col_idx["method"]], 99),
+    ))
+
     with open(OUTPUT_CSV, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(header)
-        writer.writerows(rows)
+        writer.writerows(all_rows)
 
     total_elapsed = time.perf_counter() - suite_start
-    print(f"Done -- {len(rows)} rows written to {OUTPUT_CSV}  (total time: {fmt_seconds(total_elapsed)})")
+    print(
+        f"Done -- {len(all_rows)} rows written to {OUTPUT_CSV}  "
+        f"(total time: {fmt_seconds(total_elapsed)})"
+    )
 
+# ── Entry point ───────────────────────────────────────────────────────────────
+# The if __name__ == "__main__" guard is REQUIRED for ProcessPoolExecutor
+# on Windows and macOS (spawn-based multiprocessing). Without it, each worker
+# process would re-run main() on import, causing infinite recursion.
 
 if __name__ == "__main__":
     main()
