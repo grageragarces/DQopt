@@ -17,7 +17,7 @@ Network topology: fully interconnected (any QPU can communicate with any other)
 
 Parallelism: NUM_WORKERS processes (default 10), one file per worker at a time.
              Within each worker the global-method optimised circuit is computed once
-             and reused across all k values, avoiding redundant work.
+             and reused across  all k values, avoiding redundant work.
 
 Output: results.csv
 """
@@ -38,7 +38,6 @@ from qiskit.primitives import BackendSamplerV2 as Sampler
 from qiskit_ibm_runtime.fake_provider import FakeBrisbane
  
 backend = FakeBrisbane()
-
 # ── Config ────────────────────────────────────────────────────────────────────
 MQT_DIR          = "./MQT"
 OUTPUT_CSV       = "results.csv"
@@ -158,17 +157,49 @@ def analyse_one(circ: QuantumCircuit, k: int, method: str,
         raise ValueError(f"Unknown method: {method}")
 
     elapsed      = time.perf_counter() - t_start
-    per_part     = count_2q_per_subcircuit(subcircuits)
+    per_part_2q  = count_2q_per_subcircuit(subcircuits)
     n_partitions = len(subcircuits)
-    counts       = [per_part.get(PARTITION_LABELS[p], 0) for p in range(n_partitions)]
-    avg_2q       = sum(counts) / n_partitions if n_partitions else float("nan")
+
+    # ── Additional metrics per subcircuit ─────────────────────────────────────
+    per_part_1q    = {}   # 1-qubit gate count (barriers/QPD excluded)
+    per_part_depth = {}   # circuit depth (QPD markers counted as barriers = 0)
+    per_part_total = {}   # total gate count (1Q + 2Q, QPD excluded)
+
+    for lbl, sc in subcircuits.items():
+        one_q = sum(
+            1 for instr in sc.data
+            if len(instr.qubits) == 1 and "qpd" not in instr.operation.name
+            and instr.operation.name != "barrier"
+        )
+        per_part_1q[lbl]    = one_q
+        per_part_total[lbl] = per_part_2q.get(lbl, 0) + one_q
+        # depth: treat QPD markers as barriers (zero-duration) so they don't
+        # inflate depth; Qiskit's .depth() counts every instruction by default
+        per_part_depth[lbl] = sc.depth(
+            filter_function=lambda instr: (
+                "qpd" not in instr.operation.name
+                and instr.operation.name != "barrier"
+            )
+        )
+
+    def _avg(d):
+        vals = list(d.values())
+        return round(sum(vals) / len(vals), 4) if vals else float("nan")
+
+    counts_2q = [per_part_2q.get(PARTITION_LABELS[p], 0) for p in range(n_partitions)]
+    avg_2q    = sum(counts_2q) / n_partitions if n_partitions else float("nan")
 
     return {
-        "n_partitions":         n_partitions,
-        "comm_cost":            comm_cost,
-        "avg_2q_per_partition": round(avg_2q, 4),
-        "per_partition_2q":     per_part,
-        "time_sec":             round(elapsed, 4),
+        "n_partitions":           n_partitions,
+        "comm_cost":              comm_cost,
+        "avg_2q_per_partition":   round(avg_2q, 4),
+        "avg_1q_per_partition":   _avg(per_part_1q),
+        "avg_depth_per_partition":_avg(per_part_depth),
+        "avg_total_per_partition":_avg(per_part_total),
+        "per_partition_2q":       per_part_2q,
+        "per_partition_1q":       per_part_1q,
+        "per_partition_depth":    per_part_depth,
+        "time_sec":               round(elapsed, 4),
     }
 
 
@@ -235,6 +266,8 @@ def file_worker(args: tuple) -> dict:
                     f"  k={k:2d}  {method:6s}  "
                     f"comm={r['comm_cost']:4d}  "
                     f"avg2q={r['avg_2q_per_partition']:.2f}  "
+                    f"avg1q={r['avg_1q_per_partition']:.2f}  "
+                    f"depth={r['avg_depth_per_partition']:.1f}  "
                     f"t={r['time_sec']:.3f}s"
                 )
             except Exception as e:
@@ -266,6 +299,9 @@ def build_header() -> list:
         "num_partitions",
         "total_comm_cost",
         "avg_2q_gates_per_partition",
+        "avg_1q_gates_per_partition",
+        "avg_depth_per_partition",
+        "avg_total_gates_per_partition",
     ]
     partition_cols = [f"2q_gates_partition_{PARTITION_LABELS[i]}" for i in range(MAX_QPUS)]
     return base + partition_cols + ["time_sec"]
@@ -274,15 +310,18 @@ def build_header() -> list:
 def build_row(alg_name, n_qubits, orig_2q, method, k, result, header) -> list:
     per_part = result["per_partition_2q"]
     row = {
-        "algorithm_name":              alg_name,
-        "num_qubits":                  n_qubits,
-        "original_2q_gate_count":      orig_2q,
-        "method":                      method,
-        "num_qpus_tested":             k,
-        "num_partitions":              result["n_partitions"],
-        "total_comm_cost":             result["comm_cost"],
-        "avg_2q_gates_per_partition":  result["avg_2q_per_partition"],
-        "time_sec":                    result["time_sec"],
+        "algorithm_name":               alg_name,
+        "num_qubits":                   n_qubits,
+        "original_2q_gate_count":       orig_2q,
+        "method":                       method,
+        "num_qpus_tested":              k,
+        "num_partitions":               result["n_partitions"],
+        "total_comm_cost":              result["comm_cost"],
+        "avg_2q_gates_per_partition":   result["avg_2q_per_partition"],
+        "avg_1q_gates_per_partition":   result["avg_1q_per_partition"],
+        "avg_depth_per_partition":      result["avg_depth_per_partition"],
+        "avg_total_gates_per_partition":result["avg_total_per_partition"],
+        "time_sec":                     result["time_sec"],
     }
     for col in header:
         if col.startswith("2q_gates_partition_"):
@@ -414,11 +453,6 @@ def main():
         f"Done -- {len(all_rows)} rows written to {OUTPUT_CSV}  "
         f"(total time: {fmt_seconds(total_elapsed)})"
     )
-
-# ── Entry point ───────────────────────────────────────────────────────────────
-# The if __name__ == "__main__" guard is REQUIRED for ProcessPoolExecutor
-# on Windows and macOS (spawn-based multiprocessing). Without it, each worker
-# process would re-run main() on import, causing infinite recursion.
 
 if __name__ == "__main__":
     main()
