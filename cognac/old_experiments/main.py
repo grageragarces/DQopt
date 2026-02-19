@@ -76,8 +76,8 @@ def get_service_and_backend():
 
     service = QiskitRuntimeService(
         channel="ibm_quantum_platform",
-        token="BYaJfaQMl3gsJe9gvLTd0mHBQPzTvKz7oQoZZ1zERcib" ,
-        instance="crn:v1:bluemix:public:quantum-computing:us-east:a/4346284dc2594124bf0bbcf48403a2ae:0b351bdb-bd54-45ee-9543-df7f46b075af::" 
+        token="xxxx" ,
+        instance="xxxx" 
     )
     backend = service.backend(os.getenv("BACKEND_NAME") or "ibm_torino")
     return service, backend
