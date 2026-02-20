@@ -1,0 +1,5 @@
+method,mean_time_sec,median_time_sec,std_time_sec,min_time_sec,max_time_sec,n_observations
+nonopt,0.04221,0.0108,0.082127,0.0001,1.663,16722
+local,0.124146,0.0482,0.869361,0.0063,44.2265,16704
+global,0.308103,0.04835,1.178517,0.0036,39.8653,16704
+hybrid,0.39163,0.0833,1.719969,0.0102,78.0188,16704

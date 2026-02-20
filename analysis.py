@@ -37,6 +37,11 @@ Driver % figures (partial-R² stacked bars):
   fig_drivers_comm_cost_pct.svg    — % contribution of each factor → telegate cost
   fig_drivers_computation_pct.svg  — % contribution of each factor → 2Q gate reduction
 
+Execution time vs circuit size:
+  fig4_time_vs_size.svg            — absolute time (linear Y) for all methods
+  fig4_time_vs_size_log.svg        — absolute time (log Y) — reveals order-of-magnitude gaps
+  fig4_time_overhead.svg           — method time normalised to non-optimised baseline (×)
+
 Non-optimised baseline
 ──────────────────────
 The "nonopt" method (added to main.py) applies METIS partitioning to the
@@ -74,7 +79,7 @@ HYBRID_COL  = "#5e3c99"   # purple
 NONOPT_COL  = "#4dac26"   # green  (partition-only baseline)
 ORIG_COL    = "#888888"   # grey   (legacy full-circuit reference, kept for compatibility)
 GRID_ALPHA  = 0.22
-FONT_TITLE  = 13
+# FONT_TITLE  = 13
 FONT_LABEL  = 11
 FONT_TICK   = 9
 FIG_DPI     = 150
@@ -138,10 +143,10 @@ def _save(fig, name: str, out_dir: pathlib.Path) -> None:
     print(f"  saved {path}")
 
 
-def _style_ax(ax, xlabel="", ylabel="", title="") -> None:
+def _style_ax(ax, xlabel="", ylabel="", ) -> None: # title="") -> None:
     ax.set_xlabel(xlabel, fontsize=FONT_LABEL)
     ax.set_ylabel(ylabel, fontsize=FONT_LABEL)
-    ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold")
+    # ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold")
     ax.tick_params(labelsize=FONT_TICK)
     ax.grid(True, alpha=GRID_ALPHA, linewidth=0.6)
     ax.spines[["top", "right"]].set_visible(False)
@@ -167,7 +172,7 @@ def _avg_vs_size(
     out_dir:   pathlib.Path,
     y_col:     str,
     y_label:   str,
-    title:     str,
+    # title:     str,
     filename:  str,
     methods:   list[str],
 ) -> None:
@@ -199,10 +204,10 @@ def _avg_vs_size(
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
         ylabel=y_label,
-        title=title,
+        # title=title,
     )
     ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
-    fig.tight_layout()
+    # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
@@ -211,7 +216,7 @@ def _avg_vs_size_with_nonopt(
     out_dir:    pathlib.Path,
     y_col:      str,
     y_label:    str,
-    title:      str,
+    # title:      str,
     filename:   str,
     methods:    list[str],
 ) -> None:
@@ -260,7 +265,7 @@ def _avg_vs_size_with_nonopt(
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
         ylabel=y_label,
-        title=title,
+        # title=title,
     )
 
     # Legend: non-baseline methods + nonopt dashed entry
@@ -270,7 +275,7 @@ def _avg_vs_size_with_nonopt(
                marker=nonopt_marker, markersize=5, label=f"{nonopt_lbl} (baseline)")
     )
     ax.legend(handles=handles, fontsize=FONT_TICK, framealpha=0.9)
-    fig.tight_layout()
+    # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
@@ -284,8 +289,8 @@ def fig1(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         df=df, out_dir=out_dir,
         y_col="avg_2q_gates_per_partition",
         y_label="Avg 2Q gates per partition",
-        title="Avg 2Q Gates per Partition vs Circuit Size\n"
-              "(averaged across all QPU counts & algorithms)",
+        # title="Avg 2Q Gates per Partition vs Circuit Size\n"
+        #       "(averaged across all QPU counts & algorithms)",
     )
     _avg_vs_size(**base, methods=["local", "global"],
                  filename="fig1_avg_2q.svg")
@@ -304,8 +309,8 @@ def fig1b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         df=df, out_dir=out_dir,
         y_col="avg_1q_gates_per_partition",
         y_label="Avg 1Q gates per partition",
-        title="Avg 1Q Gates per Partition vs Circuit Size\n"
-              "(averaged across all QPU counts & algorithms)",
+        # title="Avg 1Q Gates per Partition vs Circuit Size\n"
+        #       "(averaged across all QPU counts & algorithms)",
     )
     _avg_vs_size(**base, methods=["local", "global"],
                  filename="fig1b_avg_1q.svg")
@@ -329,8 +334,8 @@ def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         df=df, out_dir=out_dir,
         y_col="avg_2q_gates_per_partition",
         y_label="Avg 2Q gates per partition",
-        title="Avg 2Q Gates per Partition vs Circuit Size — with Baseline\n"
-              "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
+        # title="Avg 2Q Gates per Partition vs Circuit Size — with Baseline\n"
+        #       "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1_avg_2q_with_orig.svg",
         methods=["local", "global"],
     )
@@ -348,8 +353,8 @@ def fig1b_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         df=df, out_dir=out_dir,
         y_col="avg_1q_gates_per_partition",
         y_label="Avg 1Q gates per partition",
-        title="Avg 1Q Gates per Partition vs Circuit Size — with Baseline\n"
-              "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
+        # title="Avg 1Q Gates per Partition vs Circuit Size — with Baseline\n"
+        #       "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1b_avg_1q_with_orig.svg",
         methods=["local", "global"],
     )
@@ -364,8 +369,8 @@ def fig1c(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         df=df, out_dir=out_dir,
         y_col="avg_depth_per_partition",
         y_label="Avg circuit depth per partition",
-        title="Avg Circuit Depth per Partition vs Circuit Size\n"
-              "(averaged across all QPU counts & algorithms)",
+        # title="Avg Circuit Depth per Partition vs Circuit Size\n"
+        #       "(averaged across all QPU counts & algorithms)",
     )
     _avg_vs_size(**base, methods=["local", "global"],
                  filename="fig1c_avg_depth.svg")
@@ -378,8 +383,8 @@ def fig1c(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         df=df, out_dir=out_dir,
         y_col="avg_depth_per_partition",
         y_label="Avg circuit depth per partition",
-        title="Avg Circuit Depth per Partition vs Circuit Size — with Baseline\n"
-              "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
+        # title="Avg Circuit Depth per Partition vs Circuit Size — with Baseline\n"
+        #       "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1c_avg_depth_with_orig.svg",
         methods=["local", "global"],
     )
@@ -410,13 +415,13 @@ def _comm_cost_plot(
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
-        ylabel="Avg communication cost\n(cross-partition 2Q gates / telegates)",
-        title="Communication Cost vs Circuit Size\n"
-              "(averaged across all QPU counts & algorithms)",
+        ylabel="Avg communication cost",
+        # title="Communication Cost vs Circuit Size\n"
+        #       "(averaged across all QPU counts & algorithms)",
     )
     ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
     ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
-    fig.tight_layout()
+    # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
@@ -451,14 +456,14 @@ def _gate_reduction_scatter(
     _style_ax(ax,
         xlabel="Communication cost (telegates)",
         ylabel="2Q gate reduction\n(original total − distributed total)",
-        title="2Q Gate Reduction vs Communication Cost\n"
-              "(one point per circuit × QPU-count × method)",
+        # title="2Q Gate Reduction vs Communication Cost\n"
+        #       "(one point per circuit × QPU-count × method)",
     )
     ax.set_xlim(left=-0.5)
     ax.legend(handles=_method_legend(methods) + [
         Line2D([0],[0], color="grey", linestyle=":", lw=1.2, label="Reduction = cost (ref.)")
     ], fontsize=FONT_TICK, framealpha=0.9)
-    fig.tight_layout()
+    # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
@@ -555,7 +560,7 @@ def _driver_pct_figure(
     df:       pd.DataFrame,
     out_dir:  pathlib.Path,
     target:   str,
-    title:    str,
+    # title:    str,
     filename: str,
 ) -> None:
     """
@@ -643,7 +648,7 @@ def _driver_pct_figure(
     ax.set_xlim(0, 100)
     ax.xaxis.set_major_formatter(mticker.PercentFormatter())
     ax.set_xlabel("% of explained variance", fontsize=FONT_LABEL)
-    ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold", pad=10)
+    # ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold", pad=10)
     ax.tick_params(labelsize=FONT_TICK)
     ax.grid(True, axis="x", alpha=GRID_ALPHA, linewidth=0.6)
     ax.spines[["top", "right"]].set_visible(False)
@@ -655,7 +660,7 @@ def _driver_pct_figure(
               ncol=min(4, len(handles)),
               fontsize=FONT_TICK, framealpha=0.9)
 
-    fig.tight_layout()
+    # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
@@ -671,17 +676,212 @@ def fig_drivers(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     _driver_pct_figure(
         df, out_dir,
         target   = "telegate_cost",
-        title    = "Drivers of Communication Cost\n"
-                   "(% of explained variance per predictor — partial R²)",
+        # title    = "Drivers of Communication Cost\n"
+        #            "(% of explained variance per predictor — partial R²)",
         filename = "fig_drivers_comm_cost_pct.svg",
     )
     _driver_pct_figure(
         df, out_dir,
         target   = "gate_reduction",
-        title    = "Drivers of Computation Benefit (2Q Gate Reduction)\n"
-                   "(% of explained variance per predictor — partial R²)",
+        # title    = "Drivers of Computation Benefit (2Q Gate Reduction)\n"
+        #            "(% of explained variance per predictor — partial R²)",
         filename = "fig_drivers_computation_pct.svg",
     )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 4 — Execution time vs circuit size
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _time_vs_size_plot(
+    df:       pd.DataFrame,
+    out_dir:  pathlib.Path,
+    methods:  list[str],
+    filename: str,
+    log_y:    bool = False,
+) -> None:
+    """
+    Median execution time (seconds) per method as a function of circuit size
+    (num_qubits), averaged across all algorithms and QPU counts.
+
+    Parameters
+    ----------
+    log_y : if True, use a log-scale Y axis to expose order-of-magnitude gaps
+            between cheap strategies (nonopt) and expensive ones (hybrid).
+    """
+    if "time_sec" not in df.columns:
+        print(f"  [SKIP] column 'time_sec' not in dataframe — skipping {filename}")
+        return
+
+    grp = (
+        df[df["method"].isin(methods)]
+        .groupby(["num_qubits", "method"])["time_sec"]
+        .agg(median="median", p25=lambda s: s.quantile(0.25), p75=lambda s: s.quantile(0.75))
+        .reset_index()
+    )
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+
+    for m in methods:
+        col, marker, lbl = METHOD_STYLE[m]
+        sub = grp[grp["method"] == m].sort_values("num_qubits")
+        if sub.empty:
+            continue
+        xs = sub["num_qubits"].values
+        med = sub["median"].values
+        p25 = sub["p25"].values
+        p75 = sub["p75"].values
+
+        ax.plot(xs, med, color=col, marker=marker, linewidth=2, markersize=6, label=lbl, zorder=3)
+        ax.fill_between(xs, p25, p75, color=col, alpha=0.12, linewidth=0, zorder=2)
+
+    scale_note = " (log scale)" if log_y else ""
+    _style_ax(ax,
+        xlabel="Circuit size (num qubits)",
+        ylabel=f"Execution time (s){scale_note}",
+        # title=f"Execution Time vs Circuit Size{scale_note}\n"
+        #       "(median ± IQR, averaged across all QPU counts & algorithms)",
+    )
+    if log_y:
+        ax.set_yscale("log")
+        ax.yaxis.set_major_formatter(mticker.FuncFormatter(
+            lambda v, _: f"{v:.3g}s"
+        ))
+    else:
+        ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:.2g}s"))
+
+    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
+    # fig.tight_layout()
+    _save(fig, filename, out_dir)
+
+
+def _time_overhead_plot(
+    df:      pd.DataFrame,
+    out_dir: pathlib.Path,
+) -> None:
+    """
+    Time overhead relative to the non-optimised baseline.
+
+    For each (num_qubits, k) combination, divide each method's time_sec by the
+    nonopt time for the same (algorithm, num_qubits, k) row.  Plot the median
+    ratio per circuit size.
+
+    A ratio of 1.0 means the method takes the same time as a plain partition.
+    Hybrid is expected to be ~2× global (two optimise passes).
+    """
+    if "time_sec" not in df.columns or "nonopt" not in df["method"].unique():
+        print("  [SKIP] time_sec or nonopt rows missing — skipping fig4_time_overhead.svg")
+        return
+
+    # Pivot so each (alg, n_qubits, num_qpus_tested) has one column per method
+    pivot = df.pivot_table(
+        index=["algorithm_name", "num_qubits", "num_qpus_tested"],
+        columns="method",
+        values="time_sec",
+    ).reset_index()
+
+    optimised_methods = [m for m in ["local", "global", "hybrid"] if m in pivot.columns]
+    if "nonopt" not in pivot.columns or not optimised_methods:
+        print("  [SKIP] nonopt column missing after pivot — skipping fig4_time_overhead.svg")
+        return
+
+    # Compute ratios, drop rows where nonopt is zero/NaN
+    pivot = pivot[pivot["nonopt"] > 0].copy()
+    for m in optimised_methods:
+        if m in pivot.columns:
+            pivot[f"{m}_ratio"] = pivot[m] / pivot["nonopt"]
+
+    # Median ratio per circuit size
+    ratio_cols = [f"{m}_ratio" for m in optimised_methods]
+    grp = (
+        pivot.groupby("num_qubits")[ratio_cols]
+        .median()
+        .reset_index()
+    )
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+
+    for m in optimised_methods:
+        col, marker, lbl = METHOD_STYLE[m]
+        sub = grp.sort_values("num_qubits")
+        if f"{m}_ratio" not in sub.columns:
+            continue
+        ax.plot(sub["num_qubits"], sub[f"{m}_ratio"],
+                color=col, marker=marker, linewidth=2, markersize=6, label=lbl, zorder=3)
+
+    # Reference line at 1× (= nonopt speed)
+    ax.axhline(1.0, color=NONOPT_COL, linestyle="--", linewidth=1.6,
+               label="Non-optimised (1×)", zorder=2)
+
+    _style_ax(ax,
+        xlabel="Circuit size (num qubits)",
+        ylabel="Time overhead\n(× non-optimised baseline)",
+        # title="Execution Time Overhead vs Circuit Size\n"
+        #       "(median ratio relative to non-optimised partition)",
+    )
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:.1f}×"))
+
+    legend_handles = _method_legend(optimised_methods) + [
+        Line2D([0], [0], color=NONOPT_COL, linestyle="--", linewidth=1.6,
+               label="Non-optimised (1×)")
+    ]
+    ax.legend(handles=legend_handles, fontsize=FONT_TICK, framealpha=0.9)
+    # fig.tight_layout()
+    _save(fig, "fig4_time_overhead.svg", out_dir)
+
+
+def export_time_csv(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """
+    Write timing_summary.csv to out_dir.
+
+    One row per method, averaged across all circuit sizes, algorithms, and QPU counts.
+    Columns: method, mean_time_sec, median_time_sec, std_time_sec,
+             min_time_sec, max_time_sec, n_observations.
+    """
+    if "time_sec" not in df.columns:
+        print("  [SKIP] column 'time_sec' not in dataframe — skipping timing_summary.csv")
+        return
+
+    summary = (
+        df.groupby("method")["time_sec"]
+        .agg(
+            mean_time_sec   ="mean",
+            median_time_sec ="median",
+            std_time_sec    ="std",
+            min_time_sec    ="min",
+            max_time_sec    ="max",
+            n_observations  ="count",
+        )
+        .reset_index()
+    )
+
+    float_cols = [c for c in summary.columns if c.endswith("_sec")]
+    summary[float_cols] = summary[float_cols].round(6)
+
+    path = out_dir / "timing_summary.csv"
+    summary.sort_values("mean_time_sec").to_csv(path, index=False)
+    print(f"  saved {path}  ({len(summary)} rows)")
+
+
+def fig4(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """
+    FIG 4 — Execution time vs circuit size.
+
+    Three SVGs + one CSV:
+      fig4_time_vs_size.svg        — absolute time, linear Y
+      fig4_time_vs_size_log.svg    — absolute time, log Y (reveals nonopt vs optimised gap)
+      fig4_time_overhead.svg       — time relative to non-optimised baseline (×)
+      timing_summary.csv           — mean/median/std/min/max per method (one row per method)
+    """
+    all_methods = [m for m in ["local", "global", "hybrid", "nonopt"]
+                   if m in df["method"].unique()]
+
+    _time_vs_size_plot(df, out_dir, all_methods,
+                       "fig4_time_vs_size.svg", log_y=False)
+    _time_vs_size_plot(df, out_dir, all_methods,
+                       "fig4_time_vs_size_log.svg", log_y=True)
+    _time_overhead_plot(df, out_dir)
+    export_time_csv(df, out_dir)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -711,8 +911,9 @@ def main() -> None:
     fig2(df, out_dir)             # 3 files: fig2_comm_cost.svg + _hybrid + _all
     fig3(df, out_dir)             # 3 files: fig3_gate_reduction_vs_comm.svg + _hybrid + _all
     fig_drivers(df, out_dir)      # 2 files: drivers_comm_cost_pct + drivers_computation_pct
+    fig4(df, out_dir)             # 3 SVGs + 1 CSV: time figures + timing_summary.csv
 
-    print("\nAll done — 20 SVGs written to ./figures/")
+    print("\nAll done — 23 SVGs + 1 CSV written to ./figures/")
 
 
 if __name__ == "__main__":
