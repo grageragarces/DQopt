@@ -1,13 +1,14 @@
 """
 analyse_distribution.py
 ========================
-LOCAL strategy across all QASM circuits in ./MQT:
+GLOBAL strategy across all QASM circuits in ./MQT:
 
-  LOCAL  — Partition first → strip QPD markers → optimise each sub-circuit independently
+  GLOBAL — Optimise full circuit first → partition the optimised circuit →
+            strip QPD markers → count 2Q gates per sub-circuit (after distribution)
 
 For every (circuit, num_QPUs) pair the script records:
-  • total communication cost   (cross-partition 2-qubit gates = telegate/teledata ops)
-  • 2-qubit gate count per partition
+  • total communication cost   (cross-partition 2-qubit gates on the optimised circuit)
+  • 2-qubit gate count per partition  (counted from each sub-circuit AFTER partitioning)
   • average 2-qubit gates across partitions
   • wall-clock time for the (k, method) task
 
@@ -16,7 +17,7 @@ Network topology: fully interconnected (any QPU can communicate with any other)
 
 Parallelism: NUM_WORKERS processes (default 10), one file per worker at a time.
 
-Output: results.csv  (written row-by-row as results arrive)
+Output: results_global.csv  (written row-by-row as results arrive)
 """
 
 import os
@@ -37,7 +38,7 @@ from qiskit_ibm_runtime.fake_provider import FakeBrisbane
 backend = FakeBrisbane()
 # ── Config ────────────────────────────────────────────────────────────────────
 MQT_DIR          = "./MQT"
-OUTPUT_CSV       = "results_local.csv"
+OUTPUT_CSV       = "results_global.csv"
 MAX_QPUS         = 10
 NUM_WORKERS      = 10
 PARTITION_LABELS = string.ascii_uppercase   # A B C … Z
@@ -145,20 +146,33 @@ def do_partition(circ: QuantumCircuit, k: int) -> tuple:
 
 def analyse_one(circ: QuantumCircuit, k: int) -> dict:
     """
-    Run a single (k, local) experiment: partition → strip QPD → optimise subcircuits.
+    Run a single (k, global) experiment:
+      1. Optimise the full circuit first.
+      2. Partition the optimised circuit.
+      3. Strip QPD markers from each sub-circuit.
+      4. Count 2Q gates per partition from the sub-circuits (AFTER distribution).
+
+    Comm cost is the number of cross-partition 2Q gates on the optimised circuit,
+    evaluated using the same partition map applied in step 2.
     """
     t_start = time.perf_counter()
-    method  = "local"
+    method  = "global"
 
-    if method == "local":
-        subcircuits, labels_str = do_partition(circ, k)
-        subcircuits = {lbl: optimise(strip_qpd_markers(sc)) for lbl, sc in subcircuits.items()}
-        comm_cost   = count_cross_partition_2q(circ, labels_str)
+    # ── Step 1: optimise the full circuit ────────────────────────────────────
+    opt_circ = optimise(circ)
 
-    else:
-        raise ValueError(f"Unknown method: {method}")
+    # ── Step 2: partition the optimised circuit ───────────────────────────────
+    subcircuits, labels_str = do_partition(opt_circ, k)
+
+    # ── Step 3: strip QPD markers (no re-optimisation) ───────────────────────
+    subcircuits = {lbl: strip_qpd_markers(sc) for lbl, sc in subcircuits.items()}
+
+    # ── Step 4: comm cost on the optimised circuit with the same partition map ─
+    comm_cost = count_cross_partition_2q(opt_circ, labels_str)
 
     elapsed      = time.perf_counter() - t_start
+
+    # 2Q gates per partition counted from subcircuits AFTER distribution
     per_part_2q  = count_2q_per_subcircuit(subcircuits)
     n_partitions = len(subcircuits)
 
@@ -209,8 +223,8 @@ def analyse_one(circ: QuantumCircuit, k: int) -> dict:
 
 def file_worker(args: tuple) -> dict:
     """
-    Process one QASM file end-to-end (local method only):
-      load → compute orig_2q → run all k values → return.
+    Process one QASM file end-to-end (global method only):
+      load → compute orig_2q → optimise → partition → count per sub-circuit → return.
     """
     path, alg_name, n_qubits_fname = args
     fname      = os.path.basename(path)
@@ -250,9 +264,9 @@ def file_worker(args: tuple) -> dict:
     for k in range(2, max_k + 1):
         try:
             r = analyse_one(circ, k)
-            results.append((k, "local", r))
+            results.append((k, "global", r))
             logs.append(
-                f"  k={k:2d}  local   "
+                f"  k={k:2d}  global  "
                 f"comm={r['comm_cost']:4d}  "
                 f"avg2q={r['avg_2q_per_partition']:.2f}  "
                 f"avg1q={r['avg_1q_per_partition']:.2f}  "
@@ -260,7 +274,7 @@ def file_worker(args: tuple) -> dict:
                 f"t={r['time_sec']:.3f}s"
             )
         except Exception as e:
-            logs.append(f"  [WARN] k={k} method=local: {e}")
+            logs.append(f"  [WARN] k={k} method=global: {e}")
             logs.append(traceback.format_exc())
 
     return dict(
@@ -381,7 +395,7 @@ def main():
     workers     = min(NUM_WORKERS, total)
 
     print(f"Found {total} QASM file(s) in {MQT_DIR}")
-    print(f"Running with {workers} parallel worker(s) [local only]\n")
+    print(f"Running with {workers} parallel worker(s) [global only]\n")
 
     # Open CSV once and keep it open for the entire run so rows are flushed
     # to disk as soon as each worker finishes — no data lost on a crash.
