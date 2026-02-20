@@ -1,42 +1,75 @@
 """
-analyse_results.py
-==================
-Reads results.csv produced by analyse_distribution.py and writes 5 SVG figures:
+analysis.py
+===========
+Reads results_telegate.csv (from main.py) and writes SVG figures into ./figures/.
 
-  fig1_avg_2q_vs_circuit_size.svg   — avg 2Q gates/partition vs circuit size
-  fig1b_local_minus_global_2q.svg   — local minus global 2Q difference vs circuit size
-  fig2_comm_cost_vs_circuit_size.svg — comm cost vs circuit size
-  fig3_gate_reduction_vs_comm_cost.svg — 2Q gate reduction vs comm cost (scatter)
-  fig4_drivers_gate_reduction.svg  — what drives 2Q gate reduction (4-panel)
-  fig5_drivers_comm_cost.svg       — what drives comm cost (4-panel)
-  fig6_local_vs_global_distributions.svg — violin plots of local-global differences
-  fig7_difference_heatmaps.svg     — heatmap of differences by algorithm × QPU count
+Figures produced
+────────────────
+2Q gates (avg per partition) vs circuit size:
+  fig1_avg_2q.svg                — local + global
+  fig1_avg_2q_hybrid.svg         — local + global + hybrid
+
+1Q gates (avg per partition) vs circuit size:
+  fig1b_avg_1q.svg               — local + global
+  fig1b_avg_1q_hybrid.svg        — local + global + hybrid
+
+Circuit depth (avg per partition) vs circuit size:
+  fig1c_avg_depth.svg            — local + global
+  fig1c_avg_depth_hybrid.svg     — local + global + hybrid
+
+Communication cost vs circuit size:
+  fig2_comm_cost.svg             — local + global
+  fig2_comm_cost_hybrid.svg      — local + global + hybrid
+
+Gate-reduction vs communication cost (scatter):
+  fig3_gate_reduction_vs_comm.svg        — local + global
+  fig3_gate_reduction_vs_comm_hybrid.svg — local + global + hybrid
+
+Driver % figures (partial-R² stacked bars):
+  fig_drivers_comm_cost_pct.svg  — % contribution of each factor → telegate cost
+  fig_drivers_computation_pct.svg — % contribution of each factor → 2Q gate reduction
 
 Usage:
-  python analyse_results.py [results.csv]   # defaults to results.csv
+  python analysis.py [results_telegate.csv]
 """
+
+from __future__ import annotations
 
 import sys
 import pathlib
+import warnings
+
 import numpy as np
 import pandas as pd
 import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 from matplotlib.lines import Line2D
-from scipy import stats
 
-matplotlib.use("Agg")   # headless / SVG-safe backend
 
-# ── Palette ──────────────────────────────────────────────────────────────────
+matplotlib.use("Agg")
+warnings.filterwarnings("ignore", category=FutureWarning)
+
+# ── Palette ────────────────────────────────────────────────────────────────────
 LOCAL_COL   = "#2166ac"   # blue
 GLOBAL_COL  = "#d6604d"   # red-orange
+HYBRID_COL  = "#5e3c99"   # purple
 ORIG_COL    = "#4dac26"   # green (dotted reference)
-GRID_ALPHA  = 0.25
+GRID_ALPHA  = 0.22
 FONT_TITLE  = 13
 FONT_LABEL  = 11
 FONT_TICK   = 9
 FIG_DPI     = 150
+
+# method → (colour, marker, display label)
+METHOD_STYLE: dict[str, tuple] = {
+    "local":  (LOCAL_COL,  "o", "Local"),
+    "global": (GLOBAL_COL, "s", "Global"),
+    "hybrid": (HYBRID_COL, "^", "Hybrid"),
+}
+
+# colours for driver bars
+DRIVER_COLOURS = ["#4393c3", "#d6604d", "#74c476", "#fd8d3c", "#9ecae1", "#bcbddc"]
 
 ALG_PALETTE = [
     "#e41a1c","#377eb8","#4daf4a","#984ea3",
@@ -44,30 +77,29 @@ ALG_PALETTE = [
     "#8dd3c7","#ffffb3","#bebada","#fb8072",
 ]
 
-# ── Load & enrich ─────────────────────────────────────────────────────────────
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  LOAD & ENRICH
+# ═══════════════════════════════════════════════════════════════════════════════
 
 def load(csv_path: str) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
 
-    # derived columns
-    df["total_2q_after"]  = df["avg_2q_gates_per_partition"] * df["num_partitions"]
-    df["gate_reduction"]  = df["original_2q_gate_count"] - df["total_2q_after"]
-    # gate_reduction as a fraction of original (NaN-safe)
+    df["total_2q_after"]      = df["avg_2q_gates_per_partition"] * df["num_partitions"]
+    df["gate_reduction"]      = df["original_2q_gate_count"] - df["total_2q_after"]
     df["gate_reduction_frac"] = np.where(
         df["original_2q_gate_count"] > 0,
         df["gate_reduction"] / df["original_2q_gate_count"],
         np.nan,
     )
 
-    # short algorithm label (strip trailing _indep_qiskit etc.)
     df["alg_short"] = (
         df["algorithm_name"]
         .str.replace(r"_indep_qiskit$", "", regex=True)
-        .str.replace(r"_indep$", "", regex=True)
+        .str.replace(r"_indep$",        "", regex=True)
         .str.replace("_", "-")
     )
 
-    # 1Q gate reduction (requires new columns from updated main.py)
     if "avg_1q_gates_per_partition" in df.columns:
         df["total_1q_after"] = df["avg_1q_gates_per_partition"] * df["num_partitions"]
     if "avg_total_gates_per_partition" in df.columns:
@@ -76,14 +108,18 @@ def load(csv_path: str) -> pd.DataFrame:
     return df
 
 
-def _save(fig, name: str, out_dir: pathlib.Path):
+# ═══════════════════════════════════════════════════════════════════════════════
+#  SHARED HELPERS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _save(fig, name: str, out_dir: pathlib.Path) -> None:
     path = out_dir / name
-    fig.savefig(path, format="svg", bbox_inches="tight")
+    fig.savefig(path, format="svg", bbox_inches="tight", dpi=FIG_DPI)
     plt.close(fig)
     print(f"  saved {path}")
 
 
-def _style_ax(ax, xlabel="", ylabel="", title=""):
+def _style_ax(ax, xlabel="", ylabel="", title="") -> None:
     ax.set_xlabel(xlabel, fontsize=FONT_LABEL)
     ax.set_ylabel(ylabel, fontsize=FONT_LABEL)
     ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold")
@@ -92,545 +128,541 @@ def _style_ax(ax, xlabel="", ylabel="", title=""):
     ax.spines[["top", "right"]].set_visible(False)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 1 — Avg 2Q gates per partition  vs  circuit size
-# ─────────────────────────────────────────────────────────────────────────────
+def _method_legend(methods: list[str]) -> list[Line2D]:
+    return [
+        Line2D([0], [0],
+               color=METHOD_STYLE[m][0],
+               marker=METHOD_STYLE[m][1],
+               linewidth=2, markersize=6,
+               label=METHOD_STYLE[m][2])
+        for m in methods
+    ]
 
-def fig1(df: pd.DataFrame, out_dir: pathlib.Path):
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  GENERIC LINE-PLOT:  avg metric vs circuit size
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _avg_vs_size(
+    df:        pd.DataFrame,
+    out_dir:   pathlib.Path,
+    y_col:     str,
+    y_label:   str,
+    title:     str,
+    filename:  str,
+    methods:   list[str],
+) -> None:
     """
-    For each (num_qubits, method), average avg_2q_gates_per_partition across
-    all algorithms and all QPU counts.
-    The dotted line shows the original_2q_gate_count (total, not per-partition)
-    averaged per circuit size — same value for both methods so shown once.
+    For each (num_qubits, method), plot the mean of y_col across all
+    algorithms and QPU counts.  No original-baseline reference line.
     """
+    if y_col not in df.columns:
+        print(f"  [SKIP] column '{y_col}' not in dataframe — skipping {filename}")
+        return
+
     grp = (
-        df.groupby(["num_qubits", "method"])["avg_2q_gates_per_partition"]
+        df[df["method"].isin(methods)]
+        .groupby(["num_qubits", "method"])[y_col]
+        .mean()
+        .reset_index()
+    )
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+
+    for m in methods:
+        col, marker, lbl = METHOD_STYLE[m]
+        sub = grp[grp["method"] == m].sort_values("num_qubits")
+        ax.plot(
+            sub["num_qubits"], sub[y_col],
+            color=col, marker=marker, linewidth=2, markersize=6, label=lbl,
+        )
+
+    _style_ax(ax,
+        xlabel="Circuit size (num qubits)",
+        ylabel=y_label,
+        title=title,
+    )
+    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
+    fig.tight_layout()
+    _save(fig, filename, out_dir)
+
+
+def _avg_vs_size_with_orig(
+    df:          pd.DataFrame,
+    out_dir:     pathlib.Path,
+    y_col:       str,
+    orig_col:    str,
+    y_label:     str,
+    orig_label:  str,
+    title:       str,
+    filename:    str,
+    methods:     list[str],
+) -> None:
+    """
+    Like _avg_vs_size but adds a dotted reference line for the original
+    (pre-optimisation, pre-partition) gate count averaged per circuit size.
+    """
+    if y_col not in df.columns or orig_col not in df.columns:
+        print(f"  [SKIP] column '{y_col}' or '{orig_col}' not in dataframe — skipping {filename}")
+        return
+
+    grp = (
+        df[df["method"].isin(methods)]
+        .groupby(["num_qubits", "method"])[y_col]
         .mean()
         .reset_index()
     )
     orig = (
         df.drop_duplicates(["algorithm_name", "num_qubits"])
-        .groupby("num_qubits")["original_2q_gate_count"]
+        .groupby("num_qubits")[orig_col]
         .mean()
         .reset_index()
+        .sort_values("num_qubits")
     )
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
 
-    for method, col, marker in [("local", LOCAL_COL, "o"), ("global", GLOBAL_COL, "s")]:
-        sub = grp[grp["method"] == method].sort_values("num_qubits")
-        ax.plot(
-            sub["num_qubits"], sub["avg_2q_gates_per_partition"],
-            color=col, marker=marker, linewidth=2, markersize=6,
-            label=f"{method.capitalize()} (partition avg)",
-        )
+    for m in methods:
+        col, marker, lbl = METHOD_STYLE[m]
+        sub = grp[grp["method"] == m].sort_values("num_qubits")
+        ax.plot(sub["num_qubits"], sub[y_col],
+                color=col, marker=marker, linewidth=2, markersize=6, label=lbl)
 
-    ax.plot(
-        orig["num_qubits"], orig["original_2q_gate_count"],
-        color=ORIG_COL, linestyle="--", linewidth=1.8, marker="^", markersize=5,
-        label="Original total 2Q gates (reference)",
-    )
+    ax.plot(orig["num_qubits"], orig[orig_col],
+            color=ORIG_COL, linestyle="--", linewidth=1.8, marker="^", markersize=5,
+            label=orig_label)
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
-        ylabel="Avg 2Q gates per partition",
-        title="Avg 2Q Gates per Partition vs Circuit Size\n(averaged across all QPU counts & algorithms)",
+        ylabel=y_label,
+        title=title,
     )
-    ax.legend(fontsize=FONT_TICK, framealpha=0.9)
+    legend_handles = _method_legend(methods) + [
+        Line2D([0], [0], color=ORIG_COL, linestyle="--", linewidth=1.8,
+               marker="^", markersize=5, label=orig_label)
+    ]
+    ax.legend(handles=legend_handles, fontsize=FONT_TICK, framealpha=0.9)
     fig.tight_layout()
-    _save(fig, "fig1_avg_2q_vs_circuit_size.svg", out_dir)
+    _save(fig, filename, out_dir)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 1b — Local minus Global difference  vs  circuit size
-# ─────────────────────────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 1 — Avg 2Q gates per partition  (no original reference)
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def fig1b(df: pd.DataFrame, out_dir: pathlib.Path):
-    """
-    For each num_qubits, compute:
-        diff = avg_2q_per_partition(local) − avg_2q_per_partition(global)
-
-    Positive → local leaves more gates per partition than global (global wins).
-    Negative → global leaves more gates per partition than local (local wins).
-
-    Individual per-(algorithm, QPU-count) differences are shown as a light
-    scatter strip so the spread is visible alongside the mean trend.
-    """
-    local_df  = df[df["method"] == "local" ][["algorithm_name", "num_qubits",
-                                               "num_qpus_tested",
-                                               "avg_2q_gates_per_partition"]]
-    global_df = df[df["method"] == "global"][["algorithm_name", "num_qubits",
-                                               "num_qpus_tested",
-                                               "avg_2q_gates_per_partition"]]
-    merged = local_df.merge(
-        global_df,
-        on=["algorithm_name", "num_qubits", "num_qpus_tested"],
-        suffixes=("_local", "_global"),
-    )
-    merged["diff"] = (merged["avg_2q_gates_per_partition_local"]
-                    - merged["avg_2q_gates_per_partition_global"])
-
-    mean_diff   = merged.groupby("num_qubits")["diff"].mean().reset_index()
-    mean_sorted = mean_diff.sort_values("num_qubits")
-
-    fig, ax = plt.subplots(figsize=(7, 4.5))
-
-    # ── Background scatter: every individual (circuit × QPU-count) diff ──
-    rng    = np.random.default_rng(42)
-    jitter = rng.uniform(-0.18, 0.18, len(merged))
-    ax.scatter(
-        merged["num_qubits"] + jitter, merged["diff"],
-        color="#aaaaaa", alpha=0.30, s=14, zorder=2, edgecolors="none",
-        label="Individual (circuit × QPU count)",
-    )
-
-    # ── Mean trend line ───────────────────────────────────────────────────
-    ax.plot(
-        mean_sorted["num_qubits"], mean_sorted["diff"],
-        color="#333333", marker="D", linewidth=2.2, markersize=6,
-        zorder=4, label="Mean difference",
-    )
-
-    # ── Zero reference ────────────────────────────────────────────────────
-    ax.axhline(0, color="black", linewidth=1.0, linestyle="--",
-               zorder=3, alpha=0.7)
-
-    # ── Shaded bands so sign is instantly readable ────────────────────────
-    xpad = 0.6
-    ax.set_xlim(mean_sorted["num_qubits"].min() - xpad,
-                mean_sorted["num_qubits"].max() + xpad)
-    ylo, yhi = ax.get_ylim()
-    if yhi > 0:
-        ax.axhspan(0, yhi, color=LOCAL_COL,  alpha=0.07, zorder=1)
-    if ylo < 0:
-        ax.axhspan(ylo, 0, color=GLOBAL_COL, alpha=0.07, zorder=1)
-
-    # Text labels for the shaded regions
-    mid_x = mean_sorted["num_qubits"].median()
-    if yhi > 0:
-        ax.text(mid_x, yhi * 0.85, "Local leaves more gates\n(Global optimises better)",
-                ha="center", va="top", fontsize=FONT_TICK - 1,
-                color=LOCAL_COL, style="italic")
-    if ylo < 0:
-        ax.text(mid_x, ylo * 0.85, "Global leaves more gates\n(Local optimises better)",
-                ha="center", va="bottom", fontsize=FONT_TICK - 1,
-                color=GLOBAL_COL, style="italic")
-
-    _style_ax(ax,
-        xlabel="Circuit size (num qubits)",
-        ylabel="Avg 2Q gates per partition  (local − global)",
-        title="Local vs Global: 2Q Gate Difference per Partition\n"
+def fig1(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    base = dict(
+        df=df, out_dir=out_dir,
+        y_col="avg_2q_gates_per_partition",
+        y_label="Avg 2Q gates per partition",
+        title="Avg 2Q Gates per Partition vs Circuit Size\n"
               "(averaged across all QPU counts & algorithms)",
     )
-    ax.legend(fontsize=FONT_TICK, framealpha=0.9)
-    fig.tight_layout()
-    _save(fig, "fig1b_local_minus_global_2q.svg", out_dir)
+    _avg_vs_size(**base, methods=["local", "global"],
+                 filename="fig1_avg_2q.svg")
+    _avg_vs_size(**base, methods=["local", "global", "hybrid"],
+                 filename="fig1_avg_2q_hybrid.svg")
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 2 — Communication cost  vs  circuit size
-# ─────────────────────────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 1b — Avg 1Q gates per partition
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def fig2(df: pd.DataFrame, out_dir: pathlib.Path):
+def fig1b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    base = dict(
+        df=df, out_dir=out_dir,
+        y_col="avg_1q_gates_per_partition",
+        y_label="Avg 1Q gates per partition",
+        title="Avg 1Q Gates per Partition vs Circuit Size\n"
+              "(averaged across all QPU counts & algorithms)",
+    )
+    _avg_vs_size(**base, methods=["local", "global"],
+                 filename="fig1b_avg_1q.svg")
+    _avg_vs_size(**base, methods=["local", "global", "hybrid"],
+                 filename="fig1b_avg_1q_hybrid.svg")
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 1 (with original) — Avg 2Q gates per partition + original total reference
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """Local + Global per-partition avg, plus original total 2Q gate count (dotted)."""
+    _avg_vs_size_with_orig(
+        df=df, out_dir=out_dir,
+        y_col="avg_2q_gates_per_partition",
+        orig_col="original_2q_gate_count",
+        y_label="2Q gates",
+        orig_label="Original total 2Q gates (reference)",
+        title="Avg 2Q Gates per Partition vs Circuit Size — with Original\n"
+              "(averaged across all QPU counts & algorithms)",
+        filename="fig1_avg_2q_with_orig.svg",
+        methods=["local", "global"],
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 1b (with original) — Avg 1Q gates per partition + original total reference
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def fig1b_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """Local + Global per-partition avg, plus original total 1Q gate count (dotted)."""
+    _avg_vs_size_with_orig(
+        df=df, out_dir=out_dir,
+        y_col="avg_1q_gates_per_partition",
+        orig_col="original_1q_gate_count",
+        y_label="1Q gates",
+        orig_label="Original total 1Q gates (reference)",
+        title="Avg 1Q Gates per Partition vs Circuit Size — with Original\n"
+              "(averaged across all QPU counts & algorithms)",
+        filename="fig1b_avg_1q_with_orig.svg",
+        methods=["local", "global"],
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 1c — Avg circuit depth per partition
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def fig1c(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    base = dict(
+        df=df, out_dir=out_dir,
+        y_col="avg_depth_per_partition",
+        y_label="Avg circuit depth per partition",
+        title="Avg Circuit Depth per Partition vs Circuit Size\n"
+              "(averaged across all QPU counts & algorithms)",
+    )
+    _avg_vs_size(**base, methods=["local", "global"],
+                 filename="fig1c_avg_depth.svg")
+    _avg_vs_size(**base, methods=["local", "global", "hybrid"],
+                 filename="fig1c_avg_depth_hybrid.svg")
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 2 — Communication cost vs circuit size
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _comm_cost_plot(
+    df:       pd.DataFrame,
+    out_dir:  pathlib.Path,
+    methods:  list[str],
+    filename: str,
+) -> None:
     grp = (
-        df.groupby(["num_qubits", "method"])["telegate_cost"]
+        df[df["method"].isin(methods)]
+        .groupby(["num_qubits", "method"])["telegate_cost"]
         .mean()
         .reset_index()
     )
-
     fig, ax = plt.subplots(figsize=(7, 4.5))
-
-    for method, col, marker in [("local", LOCAL_COL, "o"), ("global", GLOBAL_COL, "s")]:
-        sub = grp[grp["method"] == method].sort_values("num_qubits")
-        ax.plot(
-            sub["num_qubits"], sub["telegate_cost"],
-            color=col, marker=marker, linewidth=2, markersize=6,
-            label=f"{method.capitalize()}",
-        )
+    for m in methods:
+        col, marker, lbl = METHOD_STYLE[m]
+        sub = grp[grp["method"] == m].sort_values("num_qubits")
+        ax.plot(sub["num_qubits"], sub["telegate_cost"],
+                color=col, marker=marker, linewidth=2, markersize=6, label=lbl)
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
-        ylabel="Avg communication cost\n(cross-partition 2Q gates)",
-        title="Communication Cost vs Circuit Size\n(averaged across all QPU counts & algorithms)",
+        ylabel="Avg communication cost\n(cross-partition 2Q gates / telegates)",
+        title="Communication Cost vs Circuit Size\n"
+              "(averaged across all QPU counts & algorithms)",
     )
-    ax.legend(fontsize=FONT_TICK, framealpha=0.9)
+    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
     ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
     fig.tight_layout()
-    _save(fig, "fig2_comm_cost_vs_circuit_size.svg", out_dir)
+    _save(fig, filename, out_dir)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 3 — 2Q gate reduction  vs  comm cost  (scatter)
-# ─────────────────────────────────────────────────────────────────────────────
+def fig2(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    _comm_cost_plot(df, out_dir, ["local", "global"],          "fig2_comm_cost.svg")
+    _comm_cost_plot(df, out_dir, ["local", "global", "hybrid"],"fig2_comm_cost_hybrid.svg")
 
-def fig3(df: pd.DataFrame, out_dir: pathlib.Path):
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 3 — 2Q gate reduction vs communication cost (scatter)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _gate_reduction_scatter(
+    df:       pd.DataFrame,
+    out_dir:  pathlib.Path,
+    methods:  list[str],
+    filename: str,
+) -> None:
     fig, ax = plt.subplots(figsize=(7, 5))
+    for m in methods:
+        col, marker, lbl = METHOD_STYLE[m]
+        sub = df[df["method"] == m]
+        ax.scatter(sub["telegate_cost"], sub["gate_reduction"],
+                   color=col, marker=marker, alpha=0.50, s=28,
+                   label=lbl, zorder=3, edgecolors="none")
 
-    for method, col, marker, zorder in [
-        ("local",  LOCAL_COL,  "o", 3),
-        ("global", GLOBAL_COL, "s", 4),
-    ]:
-        sub = df[df["method"] == method]
-        ax.scatter(
-            sub["telegate_cost"], sub["gate_reduction"],
-            color=col, marker=marker, alpha=0.55, s=30,
-            label=f"{method.capitalize()}", zorder=zorder,
-            edgecolors="none",
-        )
-
-    # reference line: reduction == cost  (all removed gates become comm)
     lim_max = max(df["telegate_cost"].max(), df["gate_reduction"].max()) * 1.05
-    ax.plot([0, lim_max], [0, lim_max], color="grey", linestyle=":", linewidth=1.2,
-            label="Reduction = cost (reference)", zorder=2)
+    ax.plot([0, lim_max], [0, lim_max], color="grey", linestyle=":",
+            linewidth=1.2, label="Reduction = cost (ref.)", zorder=2)
 
     _style_ax(ax,
-        xlabel="Communication cost (cross-partition 2Q gates)",
+        xlabel="Communication cost (telegates)",
         ylabel="2Q gate reduction\n(original total − distributed total)",
-        title="2Q Gate Reduction vs Communication Cost\n(one point per circuit × QPU-count × method)",
+        title="2Q Gate Reduction vs Communication Cost\n"
+              "(one point per circuit × QPU-count × method)",
     )
     ax.set_xlim(left=-0.5)
-    ax.legend(fontsize=FONT_TICK, framealpha=0.9)
+    ax.legend(handles=_method_legend(methods) + [
+        Line2D([0],[0], color="grey", linestyle=":", lw=1.2, label="Reduction = cost (ref.)")
+    ], fontsize=FONT_TICK, framealpha=0.9)
     fig.tight_layout()
-    _save(fig, "fig3_gate_reduction_vs_comm_cost.svg", out_dir)
+    _save(fig, filename, out_dir)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Helpers for the 4-panel driver plots
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _scatter_with_fit(ax, x, y, col, alpha=0.45, s=20):
-    """Scatter + OLS regression line + R² annotation."""
-    mask = np.isfinite(x) & np.isfinite(y)
-    x, y = np.asarray(x)[mask], np.asarray(y)[mask]
-    ax.scatter(x, y, color=col, alpha=alpha, s=s, edgecolors="none", zorder=3)
-    if len(x) > 2:
-        slope, intercept, r, p, _ = stats.linregress(x, y)
-        xs = np.linspace(x.min(), x.max(), 200)
-        ax.plot(xs, slope * xs + intercept, color=col, linewidth=1.8, zorder=4)
-        ax.annotate(
-            f"R²={r**2:.2f}",
-            xy=(0.97, 0.07), xycoords="axes fraction",
-            ha="right", va="bottom", fontsize=FONT_TICK,
-            color=col, fontweight="bold",
-        )
+def fig3(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    _gate_reduction_scatter(df, out_dir, ["local", "global"],
+                            "fig3_gate_reduction_vs_comm.svg")
+    _gate_reduction_scatter(df, out_dir, ["local", "global", "hybrid"],
+                            "fig3_gate_reduction_vs_comm_hybrid.svg")
 
 
-def _boxplot_cat(ax, df_sub, cat_col, y_col, palette, order=None, rot=30):
-    """Box plot grouped by a categorical column."""
-    cats = order or sorted(df_sub[cat_col].unique())
-    data = [df_sub.loc[df_sub[cat_col] == c, y_col].dropna().values for c in cats]
-    bp = ax.boxplot(
-        data, patch_artist=True, notch=False,
-        medianprops=dict(color="white", linewidth=2),
-        whiskerprops=dict(linewidth=1.2),
-        capprops=dict(linewidth=1.2),
-        flierprops=dict(marker="o", markersize=3, alpha=0.4, linestyle="none"),
-        widths=0.55,
-    )
-    for patch, col in zip(bp["boxes"], [palette[i % len(palette)] for i in range(len(cats))]):
-        patch.set_facecolor(col)
-        patch.set_alpha(0.8)
-    ax.set_xticks(range(1, len(cats) + 1))
-    ax.set_xticklabels(cats, rotation=rot, ha="right", fontsize=FONT_TICK - 1)
+# ═══════════════════════════════════════════════════════════════════════════════
+#  DRIVER % FIGURES — partial-R² contribution of each predictor group
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Predictor groups and how to encode them
+# ----------------------------------------------------------------------------
+# We fit a full OLS model then, for each group g, refit without g.
+# contribution(g) = R²_full − R²_without_g
+# All contributions are normalised so they sum to 100 % of the total
+# explained variance (R²_full).
+# ----------------------------------------------------------------------------
+
+PREDICTOR_GROUPS: list[tuple[str, list[str], str]] = [
+    # (group label,  columns,                   encoding)
+    ("Circuit size",       ["num_qubits"],               "numeric"),
+    ("Circuit complexity", ["original_2q_gate_count"],   "numeric"),
+    ("Num QPUs",           ["num_qpus_tested"],           "numeric"),
+    ("Method",             ["method"],                    "onehot"),
+    ("Algorithm",          ["alg_short"],                 "onehot"),
+]
 
 
-def _make_driver_fig(df: pd.DataFrame, y_col: str, y_label: str,
-                     title_prefix: str, filename: str, out_dir: pathlib.Path):
+def _onehot(series: pd.Series) -> np.ndarray:
+    """Pure-numpy one-hot encoding (drop-first to avoid multicollinearity)."""
+    cats = sorted(series.unique())
+    cols = []
+    for cat in cats[1:]:          # drop first category
+        cols.append((series == cat).astype(float).values)
+    return np.column_stack(cols) if cols else np.zeros((len(series), 0))
+
+
+def _r2_full_and_drops(
+    df:     pd.DataFrame,
+    target: str,
+    groups: list[tuple[str, list[str], str]],
+) -> tuple[float, dict[str, float]]:
     """
-    4-panel figure examining what drives `y_col`:
-      [a] scatter vs original 2Q gate count
-      [b] box plot by algorithm
-      [c] box plot local vs global
-      [d] scatter vs number of QPUs (proxy for number of cuts)
+    Compute R²_full and the drop in R² when each predictor group is removed.
+    Uses pure numpy OLS — no scikit-learn required.
+
+    Returns
+    -------
+    r2_full : float
+    drops   : dict  group_label → R²_full − R²_without_group
     """
-    alg_order  = sorted(df["alg_short"].unique())
-    alg_colors = {a: ALG_PALETTE[i % len(ALG_PALETTE)] for i, a in enumerate(alg_order)}
+    all_cols = [c for _, cols, _ in groups for c in cols]
+    sub = df[[target] + all_cols].dropna()
+    if len(sub) < 20:
+        return 0.0, {lbl: 0.0 for lbl, _, _ in groups}
 
-    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
-    fig.suptitle(
-        f"{title_prefix}: Drivers of {y_label}",
-        fontsize=FONT_TITLE + 1, fontweight="bold", y=1.01,
-    )
+    y = sub[target].values
 
-    # ── Panel a — original circuit size ──────────────────────────────────────
-    ax = axes[0, 0]
-    for method, col in [("local", LOCAL_COL), ("global", GLOBAL_COL)]:
-        sub = df[df["method"] == method]
-        _scatter_with_fit(ax, sub["original_2q_gate_count"], sub[y_col], col, s=18)
-    _style_ax(ax,
-        xlabel="Original 2Q gate count",
-        ylabel=y_label,
-        title="(a) Original circuit size",
-    )
-    ax.legend(
-        handles=[Line2D([0],[0], color=LOCAL_COL, lw=2, label="Local"),
-                 Line2D([0],[0], color=GLOBAL_COL, lw=2, label="Global")],
-        fontsize=FONT_TICK, framealpha=0.9,
-    )
+    def _build_X(exclude_label: str | None = None) -> np.ndarray:
+        parts = []
+        for lbl, cols, enc in groups:
+            if lbl == exclude_label:
+                continue
+            if enc == "numeric":
+                parts.append(sub[cols].values.astype(float))
+            else:
+                parts.append(_onehot(sub[cols[0]]))
+        if not parts:
+            return np.zeros((len(sub), 0))
+        return np.hstack([p for p in parts if p.shape[1] > 0])
 
-    # ── Panel b — algorithm origin ────────────────────────────────────────────
-    ax = axes[0, 1]
-    _boxplot_cat(ax, df, "alg_short", y_col,
-                 [alg_colors[a] for a in alg_order], order=alg_order)
-    _style_ax(ax, xlabel="Algorithm", ylabel=y_label, title="(b) Algorithm origin")
-    # add individual points overlaid
-    for i, alg in enumerate(alg_order, start=1):
-        sub = df.loc[df["alg_short"] == alg, y_col].dropna()
-        ax.scatter(
-            np.random.default_rng(42).uniform(i - 0.2, i + 0.2, len(sub)),
-            sub, color=alg_colors[alg], alpha=0.35, s=12, zorder=5, edgecolors="none",
-        )
+    def _r2(X: np.ndarray) -> float:
+        if X.shape[1] == 0:
+            return 0.0
+        Xb = np.column_stack([np.ones(len(X)), X])
+        coef, _, _, _ = np.linalg.lstsq(Xb, y, rcond=None)
+        y_hat  = Xb @ coef
+        ss_res = np.sum((y - y_hat) ** 2)
+        ss_tot = np.sum((y - y.mean()) ** 2)
+        return max(0.0, 1.0 - ss_res / ss_tot) if ss_tot > 0 else 0.0
 
-    # ── Panel c — local vs global ─────────────────────────────────────────────
-    ax = axes[1, 0]
-    _boxplot_cat(ax, df, "method", y_col,
-                 [LOCAL_COL, GLOBAL_COL], order=["local", "global"], rot=0)
-    _style_ax(ax, xlabel="Method", ylabel=y_label, title="(c) Local vs Global")
-    # overlay points, jittered
-    for i, (method, col) in enumerate([("local", LOCAL_COL), ("global", GLOBAL_COL)], start=1):
-        sub = df.loc[df["method"] == method, y_col].dropna()
-        ax.scatter(
-            np.random.default_rng(42).uniform(i - 0.25, i + 0.25, len(sub)),
-            sub, color=col, alpha=0.3, s=14, zorder=5, edgecolors="none",
-        )
+    r2_full = _r2(_build_X())
+    drops   = {lbl: max(0.0, r2_full - _r2(_build_X(lbl))) for lbl, _, _ in groups}
+    return r2_full, drops
 
-    # ── Panel d — number of QPUs (cuts) ──────────────────────────────────────
-    ax = axes[1, 1]
-    # box per QPU count, coloured by position
-    qpu_vals = sorted(df["num_qpus_tested"].unique())
-    n_qpu    = len(qpu_vals)
-    cmap     = matplotlib.colormaps.get_cmap("viridis").resampled(n_qpu)
-    qpu_palette = [matplotlib.colors.to_hex(cmap(i)) for i in range(n_qpu)]
 
-    _boxplot_cat(ax, df, "num_qpus_tested", y_col,
-                 qpu_palette, order=qpu_vals, rot=0)
-    _style_ax(ax, xlabel="Number of QPUs", ylabel=y_label,
-              title="(d) Number of QPUs / cuts")
-    # overlay scatter per method
-    for method, col, m in [("local", LOCAL_COL, "o"), ("global", GLOBAL_COL, "s")]:
-        sub = df[df["method"] == method]
-        jitter = np.random.default_rng(0).uniform(-0.25, 0.25, len(sub))
-        xpos   = sub["num_qpus_tested"].map(
-            {v: i + 1 for i, v in enumerate(qpu_vals)}
-        ) + jitter
-        ax.scatter(xpos, sub[y_col], color=col, alpha=0.25, s=12,
-                   marker=m, zorder=5, edgecolors="none")
+def _driver_pct_figure(
+    df:       pd.DataFrame,
+    out_dir:  pathlib.Path,
+    target:   str,
+    title:    str,
+    filename: str,
+) -> None:
+    """
+    Horizontal stacked-bar chart.
+
+    One bar per method.  Each bar is divided into segments whose width
+    represents the % of explained variance attributable to each predictor
+    group.  A small "unexplained" segment (grey) fills the gap to 100 %.
+
+    This directly answers "how much does each factor drive this outcome?"
+    """
+    methods_present = [m for m in ["local", "global", "hybrid"]
+                       if m in df["method"].unique()]
+    group_labels = [lbl for lbl, _, _ in PREDICTOR_GROUPS]
+
+    # ── Compute partial-R² contributions per method ──────────────────────────
+    rows: list[dict] = []
+    for m in methods_present:
+        sub = df[df["method"] == m]
+        r2_full, drops = _r2_full_and_drops(sub, target, PREDICTOR_GROUPS)
+
+        total_drops = sum(drops.values()) or 1e-9
+        # Normalise to % of R²_full; the rest is attributed to "Unexplained"
+        pcts = {lbl: 100 * v / total_drops * r2_full for lbl, v in drops.items()}
+        unexplained = max(0.0, 100 * (1 - r2_full))
+
+        row = {"method": m, "r2_full": r2_full, "unexplained": unexplained}
+        row.update(pcts)
+        rows.append(row)
+
+    results = pd.DataFrame(rows).set_index("method")
+    # Order methods consistently
+    results = results.reindex([m for m in ["local", "global", "hybrid"]
+                                if m in results.index])
+
+    # ── Build stacked bars ────────────────────────────────────────────────────
+    n_bars   = len(results)
+    bar_h    = 0.55
+    y_pos    = np.arange(n_bars)
+
+    fig, ax = plt.subplots(figsize=(10, 2.2 + n_bars * 0.9))
+
+    seg_colours = {lbl: DRIVER_COLOURS[i % len(DRIVER_COLOURS)]
+                   for i, lbl in enumerate(group_labels)}
+
+    lefts = np.zeros(n_bars)
+    for lbl in group_labels:
+        vals = results[lbl].values if lbl in results.columns else np.zeros(n_bars)
+        bars = ax.barh(y_pos, vals, left=lefts, height=bar_h,
+                       color=seg_colours[lbl], label=lbl, zorder=3)
+        # Annotate each segment if wide enough
+        for bar, v, l in zip(bars, vals, lefts):
+            if v >= 4:
+                ax.text(l + v / 2, bar.get_y() + bar.get_height() / 2,
+                        f"{v:.1f}%", ha="center", va="center",
+                        fontsize=FONT_TICK - 1, color="white", fontweight="bold",
+                        zorder=5)
+        lefts += vals
+
+    # Unexplained segment
+    unexp = results["unexplained"].values
+    bars  = ax.barh(y_pos, unexp, left=lefts, height=bar_h,
+                    color="#cccccc", label="Unexplained (1−R²)", zorder=3,
+                    hatch="//", edgecolor="#aaaaaa", linewidth=0.5)
+    for bar, v, l in zip(bars, unexp, lefts):
+        if v >= 4:
+            ax.text(l + v / 2, bar.get_y() + bar.get_height() / 2,
+                    f"{v:.1f}%", ha="center", va="center",
+                    fontsize=FONT_TICK - 1, color="#555555", fontweight="bold",
+                    zorder=5)
+
+    # ── Axes cosmetics ────────────────────────────────────────────────────────
+    method_labels = []
+    for m in results.index:
+        r2 = results.loc[m, "r2_full"]
+        col, _, disp = METHOD_STYLE[m]
+        method_labels.append(f"{disp}\n(R²={r2:.2f})")
+
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(method_labels, fontsize=FONT_LABEL)
+    for tick, m in zip(ax.get_yticklabels(), results.index):
+        tick.set_color(METHOD_STYLE[m][0])
+        tick.set_fontweight("bold")
+
+    ax.set_xlim(0, 100)
+    ax.xaxis.set_major_formatter(mticker.PercentFormatter())
+    ax.set_xlabel("% of explained variance", fontsize=FONT_LABEL)
+    ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold", pad=10)
+    ax.tick_params(labelsize=FONT_TICK)
+    ax.grid(True, axis="x", alpha=GRID_ALPHA, linewidth=0.6)
+    ax.spines[["top", "right"]].set_visible(False)
+
+    # ── Legend ────────────────────────────────────────────────────────────────
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles, labels,
+              loc="lower center", bbox_to_anchor=(0.5, -0.28),
+              ncol=min(4, len(handles)),
+              fontsize=FONT_TICK, framealpha=0.9)
 
     fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 4 — Drivers of 2Q gate reduction
-# ─────────────────────────────────────────────────────────────────────────────
+def fig_drivers(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """
+    Two driver % figures:
+      1. What drives communication cost (telegate_cost)?
+      2. What drives computation benefit (2Q gate reduction)?
 
-def fig4(df: pd.DataFrame, out_dir: pathlib.Path):
-    _make_driver_fig(
-        df, y_col="gate_reduction",
-        y_label="2Q gate reduction",
-        title_prefix="Fig 4",
-        filename="fig4_drivers_gate_reduction.svg",
-        out_dir=out_dir,
+    Each figure shows one horizontal stacked bar per method, where each
+    segment's width = % of explained variance attributable to that predictor.
+    """
+    _driver_pct_figure(
+        df, out_dir,
+        target   = "telegate_cost",
+        title    = "Drivers of Communication Cost\n"
+                   "(% of explained variance per predictor — partial R²)",
+        filename = "fig_drivers_comm_cost_pct.svg",
+    )
+    _driver_pct_figure(
+        df, out_dir,
+        target   = "gate_reduction",
+        title    = "Drivers of Computation Benefit (2Q Gate Reduction)\n"
+                   "(% of explained variance per predictor — partial R²)",
+        filename = "fig_drivers_computation_pct.svg",
     )
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 5 — Drivers of communication cost
-# ─────────────────────────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+#  ENTRY POINT
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def fig5(df: pd.DataFrame, out_dir: pathlib.Path):
-    _make_driver_fig(
-        df, y_col="telegate_cost",
-        y_label="Communication cost",
-        title_prefix="Fig 5",
-        filename="fig5_drivers_comm_cost.svg",
-        out_dir=out_dir,
-    )
-
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 6 — Distribution of local-vs-global differences (violin / box)
-#          Shows spread, not just mean, across three metrics
-# ─────────────────────────────────────────────────────────────────────────────
-
-def fig6(df: pd.DataFrame, out_dir: pathlib.Path):
-    """
-    For each (algorithm, num_qubits, num_qpus_tested) pair, compute
-    local − global for three metrics:
-      • avg 2Q gates per partition
-      • avg 1Q gates per partition  (if available)
-      • avg depth per partition      (if available)
-
-    Shows violin plots so the full distribution is visible — not just means.
-    This directly addresses whether averaging hides the real signal.
-    """
-    metrics = [("avg_2q_gates_per_partition", "Avg 2Q gates / partition")]
-    if "avg_1q_gates_per_partition" in df.columns:
-        metrics.append(("avg_1q_gates_per_partition", "Avg 1Q gates / partition"))
-    if "avg_depth_per_partition" in df.columns:
-        metrics.append(("avg_depth_per_partition", "Avg depth / partition"))
-
-    n_metrics = len(metrics)
-    fig, axes = plt.subplots(1, n_metrics, figsize=(5 * n_metrics, 5), sharey=False)
-    if n_metrics == 1:
-        axes = [axes]
-
-    local_df  = df[df["method"] == "local"]
-    global_df = df[df["method"] == "global"]
-    key_cols  = ["algorithm_name", "num_qubits", "num_qpus_tested"]
-
-    for ax, (col, label) in zip(axes, metrics):
-        merged = local_df[key_cols + [col]].merge(
-            global_df[key_cols + [col]],
-            on=key_cols, suffixes=("_local", "_global"),
-        )
-        merged["diff"] = merged[f"{col}_local"] - merged[f"{col}_global"]
-        diffs = merged["diff"].dropna().values
-
-        # Violin
-        parts = ax.violinplot(diffs, positions=[0], showmedians=True,
-                              showextrema=True, widths=0.7)
-        for pc in parts["bodies"]:
-            pc.set_facecolor("#cccccc"); pc.set_alpha(0.7)
-        parts["cmedians"].set_color("#333333"); parts["cmedians"].set_linewidth(2)
-
-        # Overlaid strip
-        rng    = np.random.default_rng(42)
-        jitter = rng.uniform(-0.15, 0.15, len(diffs))
-        pos_mask = diffs > 0
-        neg_mask = diffs < 0
-        ax.scatter(jitter[pos_mask], diffs[pos_mask],
-                   color=LOCAL_COL,  alpha=0.35, s=10, zorder=3, edgecolors="none")
-        ax.scatter(jitter[neg_mask], diffs[neg_mask],
-                   color=GLOBAL_COL, alpha=0.35, s=10, zorder=3, edgecolors="none")
-        ax.scatter(jitter[~pos_mask & ~neg_mask], diffs[~pos_mask & ~neg_mask],
-                   color="#888888", alpha=0.35, s=10, zorder=3, edgecolors="none")
-
-        ax.axhline(0, color="black", linewidth=1.1, linestyle="--", alpha=0.7)
-
-        pct_local_worse  = 100 * pos_mask.sum() / len(diffs) if len(diffs) else 0
-        pct_global_worse = 100 * neg_mask.sum() / len(diffs) if len(diffs) else 0
-        ax.set_title(
-            f"{label}\n(local − global)\n"
-            f"Local worse: {pct_local_worse:.0f}%  |  Global worse: {pct_global_worse:.0f}%",
-            fontsize=FONT_TICK + 1, fontweight="bold",
-        )
-        ax.set_xticks([])
-        ax.set_ylabel("Difference (local − global)", fontsize=FONT_LABEL)
-        ax.tick_params(labelsize=FONT_TICK)
-        ax.grid(True, axis="y", alpha=GRID_ALPHA, linewidth=0.6)
-        ax.spines[["top", "right", "bottom"]].set_visible(False)
-
-        # Annotation: median
-        med = np.median(diffs)
-        ax.annotate(f"median={med:.2f}", xy=(0.5, 0.02), xycoords="axes fraction",
-                    ha="center", fontsize=FONT_TICK, color="#333333")
-
-    fig.suptitle(
-        "Distribution of Local vs Global Differences\n"
-        "(each point = one circuit × QPU-count pair)",
-        fontsize=FONT_TITLE, fontweight="bold",
-    )
-    fig.tight_layout()
-    _save(fig, "fig6_local_vs_global_distributions.svg", out_dir)
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Fig 7 — Difference broken down by QPU count and by algorithm
-#          Reveals whether averaging across these hides the signal
-# ─────────────────────────────────────────────────────────────────────────────
-
-def fig7(df: pd.DataFrame, out_dir: pathlib.Path):
-    """
-    Heatmaps of mean(local − global) for:
-      [left]  rows = algorithm, cols = num_qpus_tested
-      [right] rows = num_qubits, cols = num_qpus_tested
-
-    White = no difference. Blue = local worse. Red = global worse.
-    Immediately shows whether the averaging in fig1 was hiding a pattern.
-    """
-    col_metric = "avg_2q_gates_per_partition"
-
-    local_df  = df[df["method"] == "local"]
-    global_df = df[df["method"] == "global"]
-    key_cols  = ["algorithm_name", "alg_short", "num_qubits", "num_qpus_tested"]
-
-    merged = local_df[key_cols + [col_metric]].merge(
-        global_df[["algorithm_name", "num_qubits", "num_qpus_tested", col_metric]],
-        on=["algorithm_name", "num_qubits", "num_qpus_tested"],
-        suffixes=("_local", "_global"),
-    )
-    merged["diff"] = merged[f"{col_metric}_local"] - merged[f"{col_metric}_global"]
-
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
-
-    for ax, row_col, row_label in [
-        (axes[0], "alg_short",    "Algorithm"),
-        (axes[1], "num_qubits",   "Circuit size (qubits)"),
-    ]:
-        pivot = (
-            merged.groupby([row_col, "num_qpus_tested"])["diff"]
-            .mean()
-            .unstack("num_qpus_tested")
-        )
-        # symmetric colormap centred on zero
-        vmax = max(abs(pivot.values[np.isfinite(pivot.values)].max()),
-                   abs(pivot.values[np.isfinite(pivot.values)].min()),
-                   0.01)
-
-        im = ax.imshow(pivot.values, aspect="auto", cmap="RdBu_r",
-                       vmin=-vmax, vmax=vmax, origin="upper")
-        plt.colorbar(im, ax=ax, label="Mean diff (local − global)", shrink=0.8)
-
-        ax.set_xticks(range(len(pivot.columns)))
-        ax.set_xticklabels(pivot.columns, fontsize=FONT_TICK)
-        ax.set_yticks(range(len(pivot.index)))
-        ax.set_yticklabels(pivot.index, fontsize=FONT_TICK - 1)
-        ax.set_xlabel("Num QPUs", fontsize=FONT_LABEL)
-        ax.set_ylabel(row_label, fontsize=FONT_LABEL)
-        ax.set_title(
-            f"Mean 2Q diff (local−global)\nby {row_label} × QPU count",
-            fontsize=FONT_TITLE, fontweight="bold",
-        )
-
-        # Annotate cells with the value
-        for i in range(pivot.shape[0]):
-            for j in range(pivot.shape[1]):
-                val = pivot.values[i, j]
-                if np.isfinite(val):
-                    ax.text(j, i, f"{val:.1f}", ha="center", va="center",
-                            fontsize=6, color="white" if abs(val) > vmax * 0.5 else "black")
-
-    fig.tight_layout()
-    _save(fig, "fig7_difference_heatmaps.svg", out_dir)
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Entry point
-# ─────────────────────────────────────────────────────────────────────────────
-
-def main():
-    csv_path = sys.argv[1] if len(sys.argv) > 1 else "results.csv"
+def main() -> None:
+    csv_path = sys.argv[1] if len(sys.argv) > 1 else "results_telegate.csv"
     out_dir  = pathlib.Path("figures")
     out_dir.mkdir(exist_ok=True)
 
     print(f"Loading {csv_path} …")
     df = load(csv_path)
-    print(f"  {len(df)} rows | "
-          f"{df['algorithm_name'].nunique()} algorithms | "
-          f"{df['num_qubits'].nunique()} circuit sizes | "
-          f"methods: {sorted(df['method'].unique())}")
+    print(
+        f"  {len(df)} rows | "
+        f"{df['algorithm_name'].nunique()} algorithms | "
+        f"{df['num_qubits'].nunique()} circuit sizes | "
+        f"methods: {sorted(df['method'].unique())}"
+    )
 
     print("\nGenerating figures …")
-    fig1(df, out_dir)
-    fig1b(df, out_dir)
-    fig2(df, out_dir)
-    fig3(df, out_dir)
-    fig4(df, out_dir)
-    fig5(df, out_dir)
-    fig6(df, out_dir)
-    fig7(df, out_dir)
-    print("\nAll done — SVGs written to ./figures/")
+    fig1(df, out_dir)             # 2 files: fig1_avg_2q.svg + fig1_avg_2q_hybrid.svg
+    fig1_with_orig(df, out_dir)   # 1 file:  fig1_avg_2q_with_orig.svg
+    fig1b(df, out_dir)            # 2 files: fig1b_avg_1q.svg + fig1b_avg_1q_hybrid.svg
+    fig1b_with_orig(df, out_dir)  # 1 file:  fig1b_avg_1q_with_orig.svg
+    fig1c(df, out_dir)            # 2 files: fig1c_avg_depth.svg + fig1c_avg_depth_hybrid.svg
+    fig2(df, out_dir)             # 2 files: fig2_comm_cost.svg + fig2_comm_cost_hybrid.svg
+    fig3(df, out_dir)             # 2 files: fig3_gate_reduction_vs_comm.svg + _hybrid.svg
+    fig_drivers(df, out_dir)      # 2 files: drivers_comm_cost_pct + drivers_computation_pct
+
+    print("\nAll done — 14 SVGs written to ./figures/")
 
 
 if __name__ == "__main__":

@@ -437,8 +437,12 @@ def file_worker(args: tuple) -> dict:
             f"  [WARN] filename says {n_qubits_fname}q but circuit has {n}q "
             f"-- using circuit value"
         )
-    n_qubits = n
-    orig_2q  = count_2q(circ)
+    n_qubits   = n
+    orig_2q    = count_2q(circ)
+    orig_1q    = count_1q(circ)
+    orig_depth = circ.depth(
+        filter_function=lambda i: i.operation.name != "barrier"
+    )
 
     max_k = min(MAX_QPUS, n_qubits)
     if max_k < 2:
@@ -449,7 +453,10 @@ def file_worker(args: tuple) -> dict:
             error=None,
         )
 
-    logs.append(f"  {n_qubits}q | orig_2q={orig_2q} | k=2..{max_k}")
+    logs.append(
+        f"  {n_qubits}q | orig_2q={orig_2q} | orig_1q={orig_1q} "
+        f"| orig_depth={orig_depth} | k=2..{max_k}"
+    )
 
     results = []
     for k in range(2, max_k + 1):
@@ -474,6 +481,8 @@ def file_worker(args: tuple) -> dict:
         fname=fname,
         n_qubits=n_qubits,
         orig_2q=orig_2q,
+        orig_1q=orig_1q,
+        orig_depth=orig_depth,
         results=results,
         logs=logs,
         file_time=round(time.perf_counter() - file_start, 3),
@@ -487,7 +496,8 @@ def file_worker(args: tuple) -> dict:
 
 def build_header() -> list[str]:
     base = [
-        "algorithm_name", "num_qubits", "original_2q_gate_count",
+        "algorithm_name", "num_qubits",
+        "original_2q_gate_count", "original_1q_gate_count", "original_depth",
         "method", "num_qpus_tested", "num_partitions",
         "telegate_cost", "partition_balance",
         "avg_2q_gates_per_partition", "avg_1q_gates_per_partition",
@@ -499,13 +509,15 @@ def build_header() -> list[str]:
 
 
 def build_row(
-    alg_name: str,
-    n_qubits: int,
-    orig_2q:  int,
-    method:   str,
-    k:        int,
-    result:   dict,
-    header:   list[str],
+    alg_name:   str,
+    n_qubits:   int,
+    orig_2q:    int,
+    orig_1q:    int,
+    orig_depth: int,
+    method:     str,
+    k:          int,
+    result:     dict,
+    header:     list[str],
 ) -> list:
     per_2q  = result["per_partition_2q"]
     per_q   = result.get("per_partition_qubits", {})
@@ -513,6 +525,8 @@ def build_row(
         "algorithm_name":               alg_name,
         "num_qubits":                   n_qubits,
         "original_2q_gate_count":       orig_2q,
+        "original_1q_gate_count":       orig_1q,
+        "original_depth":               orig_depth,
         "method":                       method,
         "num_qpus_tested":              k,
         "num_partitions":               result["n_partitions"],
@@ -637,6 +651,7 @@ def main() -> None:
                         writer.writerow(
                             build_row(
                                 res["alg_name"], res["n_qubits"], res["orig_2q"],
+                                res["orig_1q"], res["orig_depth"],
                                 method, k, r, header,
                             )
                         )
