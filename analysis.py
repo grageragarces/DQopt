@@ -8,26 +8,43 @@ Figures produced
 2Q gates (avg per partition) vs circuit size:
   fig1_avg_2q.svg                — local + global
   fig1_avg_2q_hybrid.svg         — local + global + hybrid
+  fig1_avg_2q_all.svg            — local + global + hybrid + nonopt
+  fig1_avg_2q_with_orig.svg      — local + global + non-optimised baseline (dashed)
 
 1Q gates (avg per partition) vs circuit size:
   fig1b_avg_1q.svg               — local + global
   fig1b_avg_1q_hybrid.svg        — local + global + hybrid
+  fig1b_avg_1q_all.svg           — local + global + hybrid + nonopt
+  fig1b_avg_1q_with_orig.svg     — local + global + non-optimised baseline (dashed)
 
 Circuit depth (avg per partition) vs circuit size:
   fig1c_avg_depth.svg            — local + global
   fig1c_avg_depth_hybrid.svg     — local + global + hybrid
+  fig1c_avg_depth_all.svg        — local + global + hybrid + nonopt
+  fig1c_avg_depth_with_orig.svg  — local + global + non-optimised baseline (dashed)
 
 Communication cost vs circuit size:
   fig2_comm_cost.svg             — local + global
   fig2_comm_cost_hybrid.svg      — local + global + hybrid
+  fig2_comm_cost_all.svg         — local + global + hybrid + nonopt
 
 Gate-reduction vs communication cost (scatter):
   fig3_gate_reduction_vs_comm.svg        — local + global
   fig3_gate_reduction_vs_comm_hybrid.svg — local + global + hybrid
+  fig3_gate_reduction_vs_comm_all.svg    — local + global + hybrid + nonopt
 
 Driver % figures (partial-R² stacked bars):
-  fig_drivers_comm_cost_pct.svg  — % contribution of each factor → telegate cost
-  fig_drivers_computation_pct.svg — % contribution of each factor → 2Q gate reduction
+  fig_drivers_comm_cost_pct.svg    — % contribution of each factor → telegate cost
+  fig_drivers_computation_pct.svg  — % contribution of each factor → 2Q gate reduction
+
+Non-optimised baseline
+──────────────────────
+The "nonopt" method (added to main.py) applies METIS partitioning to the
+original circuit with *no* optimisation.  Its avg_2q/1q/depth metrics sit on
+the same per-partition scale as local/global/hybrid, making the benefit of
+optimisation directly visible.  The old full-circuit original_2q_gate_count
+reference has been replaced by this per-partition baseline in all *_with_orig
+figures.
 
 Usage:
   python analysis.py [results_telegate.csv]
@@ -54,7 +71,8 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 LOCAL_COL   = "#2166ac"   # blue
 GLOBAL_COL  = "#d6604d"   # red-orange
 HYBRID_COL  = "#5e3c99"   # purple
-ORIG_COL    = "#4dac26"   # green (dotted reference)
+NONOPT_COL  = "#4dac26"   # green  (partition-only baseline)
+ORIG_COL    = "#888888"   # grey   (legacy full-circuit reference, kept for compatibility)
 GRID_ALPHA  = 0.22
 FONT_TITLE  = 13
 FONT_LABEL  = 11
@@ -63,9 +81,10 @@ FIG_DPI     = 150
 
 # method → (colour, marker, display label)
 METHOD_STYLE: dict[str, tuple] = {
-    "local":  (LOCAL_COL,  "o", "Local"),
-    "global": (GLOBAL_COL, "s", "Global"),
-    "hybrid": (HYBRID_COL, "^", "Hybrid"),
+    "local":   (LOCAL_COL,  "o", "Local"),
+    "global":  (GLOBAL_COL, "s", "Global"),
+    "hybrid":  (HYBRID_COL, "^", "Hybrid"),
+    "nonopt":  (NONOPT_COL, "D", "Non-optimised"),
 }
 
 # colours for driver bars
@@ -187,63 +206,73 @@ def _avg_vs_size(
     _save(fig, filename, out_dir)
 
 
-def _avg_vs_size_with_orig(
-    df:          pd.DataFrame,
-    out_dir:     pathlib.Path,
-    y_col:       str,
-    orig_col:    str,
-    y_label:     str,
-    orig_label:  str,
-    title:       str,
-    filename:    str,
-    methods:     list[str],
+def _avg_vs_size_with_nonopt(
+    df:         pd.DataFrame,
+    out_dir:    pathlib.Path,
+    y_col:      str,
+    y_label:    str,
+    title:      str,
+    filename:   str,
+    methods:    list[str],
 ) -> None:
     """
-    Like _avg_vs_size but adds a dotted reference line for the original
-    (pre-optimisation, pre-partition) gate count averaged per circuit size.
+    Like _avg_vs_size but includes the Non-optimised method as a per-partition
+    baseline reference (dashed line).  This replaces the old full-circuit
+    ``original_2q_gate_count`` reference which was on a different scale and
+    inflated the apparent difference.
+
+    ``nonopt`` data is always plotted as a dashed line regardless of whether
+    it also appears in ``methods``, so the baseline is always visible even in
+    the local+global-only variants.
     """
-    if y_col not in df.columns or orig_col not in df.columns:
-        print(f"  [SKIP] column '{y_col}' or '{orig_col}' not in dataframe — skipping {filename}")
+    if y_col not in df.columns:
+        print(f"  [SKIP] column '{y_col}' not in dataframe — skipping {filename}")
         return
 
+    all_methods = list(dict.fromkeys(methods + ["nonopt"]))   # preserve order, deduplicate
     grp = (
-        df[df["method"].isin(methods)]
+        df[df["method"].isin(all_methods)]
         .groupby(["num_qubits", "method"])[y_col]
         .mean()
         .reset_index()
     )
-    orig = (
-        df.drop_duplicates(["algorithm_name", "num_qubits"])
-        .groupby("num_qubits")[orig_col]
-        .mean()
-        .reset_index()
-        .sort_values("num_qubits")
-    )
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
 
+    # Plot non-baseline methods first
     for m in methods:
+        if m == "nonopt":
+            continue
         col, marker, lbl = METHOD_STYLE[m]
         sub = grp[grp["method"] == m].sort_values("num_qubits")
         ax.plot(sub["num_qubits"], sub[y_col],
                 color=col, marker=marker, linewidth=2, markersize=6, label=lbl)
 
-    ax.plot(orig["num_qubits"], orig[orig_col],
-            color=ORIG_COL, linestyle="--", linewidth=1.8, marker="^", markersize=5,
-            label=orig_label)
+    # Always plot nonopt as dashed baseline
+    nonopt_col, nonopt_marker, nonopt_lbl = METHOD_STYLE["nonopt"]
+    sub_no = grp[grp["method"] == "nonopt"].sort_values("num_qubits")
+    if not sub_no.empty:
+        ax.plot(sub_no["num_qubits"], sub_no[y_col],
+                color=nonopt_col, marker=nonopt_marker, linestyle="--",
+                linewidth=1.8, markersize=5,
+                label=f"{nonopt_lbl} (baseline)")
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
         ylabel=y_label,
         title=title,
     )
-    legend_handles = _method_legend(methods) + [
-        Line2D([0], [0], color=ORIG_COL, linestyle="--", linewidth=1.8,
-               marker="^", markersize=5, label=orig_label)
-    ]
-    ax.legend(handles=legend_handles, fontsize=FONT_TICK, framealpha=0.9)
+
+    # Legend: non-baseline methods + nonopt dashed entry
+    handles = _method_legend([m for m in methods if m != "nonopt"])
+    handles.append(
+        Line2D([0], [0], color=nonopt_col, linestyle="--", linewidth=1.8,
+               marker=nonopt_marker, markersize=5, label=f"{nonopt_lbl} (baseline)")
+    )
+    ax.legend(handles=handles, fontsize=FONT_TICK, framealpha=0.9)
     fig.tight_layout()
     _save(fig, filename, out_dir)
+
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -262,6 +291,8 @@ def fig1(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
                  filename="fig1_avg_2q.svg")
     _avg_vs_size(**base, methods=["local", "global", "hybrid"],
                  filename="fig1_avg_2q_hybrid.svg")
+    _avg_vs_size(**base, methods=["local", "global", "hybrid", "nonopt"],
+                 filename="fig1_avg_2q_all.svg")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -280,6 +311,8 @@ def fig1b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
                  filename="fig1b_avg_1q.svg")
     _avg_vs_size(**base, methods=["local", "global", "hybrid"],
                  filename="fig1b_avg_1q_hybrid.svg")
+    _avg_vs_size(**base, methods=["local", "global", "hybrid", "nonopt"],
+                 filename="fig1b_avg_1q_all.svg")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -287,15 +320,17 @@ def fig1b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
-    """Local + Global per-partition avg, plus original total 2Q gate count (dotted)."""
-    _avg_vs_size_with_orig(
+    """
+    Local + Global per-partition avg with Non-optimised as the per-partition
+    baseline (dashed line).  Replaces the old full-circuit original_2q_gate_count
+    reference which was on a different scale and overstated the apparent gap.
+    """
+    _avg_vs_size_with_nonopt(
         df=df, out_dir=out_dir,
         y_col="avg_2q_gates_per_partition",
-        orig_col="original_2q_gate_count",
-        y_label="2Q gates",
-        orig_label="Original total 2Q gates (reference)",
-        title="Avg 2Q Gates per Partition vs Circuit Size — with Original\n"
-              "(averaged across all QPU counts & algorithms)",
+        y_label="Avg 2Q gates per partition",
+        title="Avg 2Q Gates per Partition vs Circuit Size — with Baseline\n"
+              "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1_avg_2q_with_orig.svg",
         methods=["local", "global"],
     )
@@ -306,15 +341,15 @@ def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1b_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
-    """Local + Global per-partition avg, plus original total 1Q gate count (dotted)."""
-    _avg_vs_size_with_orig(
+    """
+    Local + Global 1Q gates per-partition with Non-optimised baseline (dashed).
+    """
+    _avg_vs_size_with_nonopt(
         df=df, out_dir=out_dir,
         y_col="avg_1q_gates_per_partition",
-        orig_col="original_1q_gate_count",
-        y_label="1Q gates",
-        orig_label="Original total 1Q gates (reference)",
-        title="Avg 1Q Gates per Partition vs Circuit Size — with Original\n"
-              "(averaged across all QPU counts & algorithms)",
+        y_label="Avg 1Q gates per partition",
+        title="Avg 1Q Gates per Partition vs Circuit Size — with Baseline\n"
+              "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1b_avg_1q_with_orig.svg",
         methods=["local", "global"],
     )
@@ -336,6 +371,18 @@ def fig1c(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
                  filename="fig1c_avg_depth.svg")
     _avg_vs_size(**base, methods=["local", "global", "hybrid"],
                  filename="fig1c_avg_depth_hybrid.svg")
+    _avg_vs_size(**base, methods=["local", "global", "hybrid", "nonopt"],
+                 filename="fig1c_avg_depth_all.svg")
+    # Depth baseline variant (nonopt as reference)
+    _avg_vs_size_with_nonopt(
+        df=df, out_dir=out_dir,
+        y_col="avg_depth_per_partition",
+        y_label="Avg circuit depth per partition",
+        title="Avg Circuit Depth per Partition vs Circuit Size — with Baseline\n"
+              "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
+        filename="fig1c_avg_depth_with_orig.svg",
+        methods=["local", "global"],
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -374,8 +421,9 @@ def _comm_cost_plot(
 
 
 def fig2(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
-    _comm_cost_plot(df, out_dir, ["local", "global"],          "fig2_comm_cost.svg")
-    _comm_cost_plot(df, out_dir, ["local", "global", "hybrid"],"fig2_comm_cost_hybrid.svg")
+    _comm_cost_plot(df, out_dir, ["local", "global"],                     "fig2_comm_cost.svg")
+    _comm_cost_plot(df, out_dir, ["local", "global", "hybrid"],           "fig2_comm_cost_hybrid.svg")
+    _comm_cost_plot(df, out_dir, ["local", "global", "hybrid", "nonopt"], "fig2_comm_cost_all.svg")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -419,6 +467,8 @@ def fig3(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
                             "fig3_gate_reduction_vs_comm.svg")
     _gate_reduction_scatter(df, out_dir, ["local", "global", "hybrid"],
                             "fig3_gate_reduction_vs_comm_hybrid.svg")
+    _gate_reduction_scatter(df, out_dir, ["local", "global", "hybrid", "nonopt"],
+                            "fig3_gate_reduction_vs_comm_all.svg")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -517,7 +567,7 @@ def _driver_pct_figure(
 
     This directly answers "how much does each factor drive this outcome?"
     """
-    methods_present = [m for m in ["local", "global", "hybrid"]
+    methods_present = [m for m in ["local", "global", "hybrid", "nonopt"]
                        if m in df["method"].unique()]
     group_labels = [lbl for lbl, _, _ in PREDICTOR_GROUPS]
 
@@ -538,7 +588,7 @@ def _driver_pct_figure(
 
     results = pd.DataFrame(rows).set_index("method")
     # Order methods consistently
-    results = results.reindex([m for m in ["local", "global", "hybrid"]
+    results = results.reindex([m for m in ["local", "global", "hybrid", "nonopt"]
                                 if m in results.index])
 
     # ── Build stacked bars ────────────────────────────────────────────────────
@@ -653,16 +703,16 @@ def main() -> None:
     )
 
     print("\nGenerating figures …")
-    fig1(df, out_dir)             # 2 files: fig1_avg_2q.svg + fig1_avg_2q_hybrid.svg
-    fig1_with_orig(df, out_dir)   # 1 file:  fig1_avg_2q_with_orig.svg
-    fig1b(df, out_dir)            # 2 files: fig1b_avg_1q.svg + fig1b_avg_1q_hybrid.svg
-    fig1b_with_orig(df, out_dir)  # 1 file:  fig1b_avg_1q_with_orig.svg
-    fig1c(df, out_dir)            # 2 files: fig1c_avg_depth.svg + fig1c_avg_depth_hybrid.svg
-    fig2(df, out_dir)             # 2 files: fig2_comm_cost.svg + fig2_comm_cost_hybrid.svg
-    fig3(df, out_dir)             # 2 files: fig3_gate_reduction_vs_comm.svg + _hybrid.svg
+    fig1(df, out_dir)             # 3 files: fig1_avg_2q.svg + _hybrid + _all
+    fig1_with_orig(df, out_dir)   # 1 file:  fig1_avg_2q_with_orig.svg  (nonopt baseline)
+    fig1b(df, out_dir)            # 3 files: fig1b_avg_1q.svg + _hybrid + _all
+    fig1b_with_orig(df, out_dir)  # 1 file:  fig1b_avg_1q_with_orig.svg (nonopt baseline)
+    fig1c(df, out_dir)            # 4 files: fig1c_avg_depth.svg + _hybrid + _all + _with_orig
+    fig2(df, out_dir)             # 3 files: fig2_comm_cost.svg + _hybrid + _all
+    fig3(df, out_dir)             # 3 files: fig3_gate_reduction_vs_comm.svg + _hybrid + _all
     fig_drivers(df, out_dir)      # 2 files: drivers_comm_cost_pct + drivers_computation_pct
 
-    print("\nAll done — 14 SVGs written to ./figures/")
+    print("\nAll done — 20 SVGs written to ./figures/")
 
 
 if __name__ == "__main__":

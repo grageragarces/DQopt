@@ -20,10 +20,12 @@ METIS partitioning:
   = number of 2Q gates between that pair).  METIS minimises the total
   edge-cut weight, directly minimising telegate cost.
 
-Three strategies tested per (circuit, k) pair
-  GLOBAL  — optimise full circuit → METIS partition → telegate sub-circuits
-  LOCAL   — METIS partition on original → optimise each sub-circuit
-  HYBRID  — optimise full circuit → METIS partition → re-optimise sub-circuits
+Four strategies tested per (circuit, k) pair
+  GLOBAL   — optimise full circuit → METIS partition → telegate sub-circuits
+  LOCAL    — METIS partition on original → optimise each sub-circuit
+  HYBRID   — optimise full circuit → METIS partition → re-optimise sub-circuits
+  NONOPT   — METIS partition on original → telegate sub-circuits (no optimisation)
+             Per-partition baseline: shows what optimisation actually buys you.
 
 Metrics recorded per (circuit, k, method):
   • telegate_cost          cross-partition 2Q gate count (= ebits needed)
@@ -342,6 +344,28 @@ def analyse_hybrid(circ: QuantumCircuit, k: int) -> dict:
     return _build_result(subs, tg, tg_det, mem, t0)
 
 
+def analyse_nonopt(circ: QuantumCircuit, k: int) -> dict:
+    """
+    NON-OPTIMISED strategy (partition-only baseline)
+    ─────────────────────────────────────────────────
+    1. METIS-partition the *original* circuit into k QPUs.
+    2. Build per-QPU sub-circuits via telegate decomposition.
+
+    No optimisation is applied at any stage.  This gives a per-partition
+    baseline that sits on the same scale as avg_2q/1q/depth reported by
+    GLOBAL, LOCAL, and HYBRID — making the benefit of optimisation directly
+    visible in every figure that includes this method.
+
+    Pro:  honest apples-to-apples reference; avoids inflating the baseline
+          by comparing per-partition averages against the full-circuit total.
+    Con:  not a useful deployment strategy — purely diagnostic.
+    """
+    t0  = time.perf_counter()
+    mem = metis_partition(circ, k)
+    subs, tg, tg_det = build_telegate_subcircuits(circ, mem)
+    return _build_result(subs, tg, tg_det, mem, t0)
+
+
 def _build_result(
     subcircuits:      dict[str, QuantumCircuit],
     telegate_count:   int,
@@ -403,9 +427,10 @@ def _build_result(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 METHODS: dict[str, callable] = {
-    "global": analyse_global,
-    "local":  analyse_local,
-    "hybrid": analyse_hybrid,
+    # "global":  analyse_global,
+    # "local":   analyse_local,
+    # "hybrid":  analyse_hybrid,
+    "nonopt":  analyse_nonopt,
 }
 
 
@@ -615,7 +640,7 @@ def main() -> None:
     workers      = min(NUM_WORKERS, total)
 
     print(f"Found {total} QASM file(s) in {MQT_DIR}")
-    print(f"Running with {workers} worker(s) — strategies: global + local + hybrid\n")
+    print(f"Running with {workers} worker(s) — strategies: global + local + hybrid + nonopt\n")
 
     with open(OUTPUT_CSV, "w", newline="") as csv_file:
         writer = csv.writer(csv_file)
@@ -972,6 +997,28 @@ class TestTelegatePartitioning(unittest.TestCase):
         r = analyse_hybrid(self._ghz(4), 2)
         self._assert_valid_result(r, 2, "hybrid")
 
+    def test_nonopt_valid_result(self):
+        r = analyse_nonopt(self._ghz(4), 2)
+        self._assert_valid_result(r, 2, "nonopt")
+
+    def test_nonopt_no_optimisation(self):
+        """
+        NONOPT must not reduce gate counts relative to a plain partition of
+        the same circuit — its sub-circuit gate counts must equal those of a
+        direct build_telegate_subcircuits call with no optimise() step.
+        """
+        circ = self._chain(6)
+        mem  = metis_partition(circ, 2)
+        subs_raw, tg_raw, _ = build_telegate_subcircuits(circ, mem)
+        r = analyse_nonopt(circ, 2)
+        # telegate cost from nonopt should match a plain partition
+        self.assertEqual(r["telegate_cost"], tg_raw,
+            "nonopt telegate_cost does not match raw partition result")
+        # avg 2Q should equal the unoptimised sub-circuit average
+        raw_avg_2q = sum(count_2q(sc) for sc in subs_raw.values()) / 2
+        self.assertAlmostEqual(r["avg_2q_per_partition"], raw_avg_2q, places=3,
+            msg="nonopt avg_2q_per_partition should equal unoptimised partition average")
+
     def test_global_and_hybrid_same_telegate_cost(self):
         """
         Global and Hybrid both optimise then partition with the same METIS step,
@@ -995,9 +1042,10 @@ class TestTelegatePartitioning(unittest.TestCase):
         """
         circ = self._chain(8)
         for fn, name in [
-            (analyse_global, "global"),
-            (analyse_local,  "local"),
-            (analyse_hybrid, "hybrid"),
+            (analyse_global,  "global"),
+            (analyse_local,   "local"),
+            (analyse_hybrid,  "hybrid"),
+            (analyse_nonopt,  "nonopt"),
         ]:
             r = fn(circ, 2)
             self.assertLessEqual(
@@ -1010,9 +1058,10 @@ class TestTelegatePartitioning(unittest.TestCase):
         circ = self._ghz(6)
         for k in (2, 3):
             for fn, name in [
-                (analyse_global, "global"),
-                (analyse_local,  "local"),
-                (analyse_hybrid, "hybrid"),
+                (analyse_global,  "global"),
+                (analyse_local,   "local"),
+                (analyse_hybrid,  "hybrid"),
+                (analyse_nonopt,  "nonopt"),
             ]:
                 r = fn(circ, k)
                 self.assertEqual(r["n_partitions"], k,
@@ -1022,9 +1071,10 @@ class TestTelegatePartitioning(unittest.TestCase):
         """Average gate counts per partition must be non-negative."""
         circ = self._chain(6)
         for fn, name in [
-            (analyse_global, "global"),
-            (analyse_local,  "local"),
-            (analyse_hybrid, "hybrid"),
+            (analyse_global,  "global"),
+            (analyse_local,   "local"),
+            (analyse_hybrid,  "hybrid"),
+            (analyse_nonopt,  "nonopt"),
         ]:
             r = fn(circ, 2)
             self.assertGreaterEqual(r["avg_2q_per_partition"], 0,
@@ -1059,9 +1109,10 @@ class TestTelegatePartitioning(unittest.TestCase):
         orig_2q = count_2q(circ)
 
         for fn, name in [
-            (analyse_global, "global"),
-            (analyse_local,  "local"),
-            (analyse_hybrid, "hybrid"),
+            (analyse_global,  "global"),
+            (analyse_local,   "local"),
+            (analyse_hybrid,  "hybrid"),
+            (analyse_nonopt,  "nonopt"),
         ]:
             r         = fn(circ, 2)
             local_2q  = sum(r["per_partition_2q"].values())
