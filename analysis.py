@@ -233,7 +233,7 @@ def fig1b(df: pd.DataFrame, out_dir: pathlib.Path):
 
 def fig2(df: pd.DataFrame, out_dir: pathlib.Path):
     grp = (
-        df.groupby(["num_qubits", "method"])["total_comm_cost"]
+        df.groupby(["num_qubits", "method"])["telegate_cost"]
         .mean()
         .reset_index()
     )
@@ -243,7 +243,7 @@ def fig2(df: pd.DataFrame, out_dir: pathlib.Path):
     for method, col, marker in [("local", LOCAL_COL, "o"), ("global", GLOBAL_COL, "s")]:
         sub = grp[grp["method"] == method].sort_values("num_qubits")
         ax.plot(
-            sub["num_qubits"], sub["total_comm_cost"],
+            sub["num_qubits"], sub["telegate_cost"],
             color=col, marker=marker, linewidth=2, markersize=6,
             label=f"{method.capitalize()}",
         )
@@ -272,14 +272,14 @@ def fig3(df: pd.DataFrame, out_dir: pathlib.Path):
     ]:
         sub = df[df["method"] == method]
         ax.scatter(
-            sub["total_comm_cost"], sub["gate_reduction"],
+            sub["telegate_cost"], sub["gate_reduction"],
             color=col, marker=marker, alpha=0.55, s=30,
             label=f"{method.capitalize()}", zorder=zorder,
             edgecolors="none",
         )
 
     # reference line: reduction == cost  (all removed gates become comm)
-    lim_max = max(df["total_comm_cost"].max(), df["gate_reduction"].max()) * 1.05
+    lim_max = max(df["telegate_cost"].max(), df["gate_reduction"].max()) * 1.05
     ax.plot([0, lim_max], [0, lim_max], color="grey", linestyle=":", linewidth=1.2,
             label="Reduction = cost (reference)", zorder=2)
 
@@ -440,7 +440,7 @@ def fig4(df: pd.DataFrame, out_dir: pathlib.Path):
 
 def fig5(df: pd.DataFrame, out_dir: pathlib.Path):
     _make_driver_fig(
-        df, y_col="total_comm_cost",
+        df, y_col="telegate_cost",
         y_label="Communication cost",
         title_prefix="Fig 5",
         filename="fig5_drivers_comm_cost.svg",
