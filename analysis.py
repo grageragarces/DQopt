@@ -436,7 +436,7 @@ def fig3(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 PREDICTOR_GROUPS: list[tuple[str, list[str], str]] = [
     # (group label,  columns,                   encoding)
     ("Circuit size",       ["num_qubits"],               "numeric"),
-    ("Circuit complexity", ["original_2q_gate_count"],   "numeric"),
+    ("Original 2Q gate count", ["original_2q_gate_count"],   "numeric"),
     ("Num QPUs",           ["num_qpus_tested"],           "numeric"),
     ("Method",             ["method"],                    "onehot"),
     ("Algorithm",          ["alg_short"],                 "onehot"),
