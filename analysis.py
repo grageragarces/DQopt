@@ -72,12 +72,13 @@ from matplotlib.lines import Line2D
 matplotlib.use("Agg")
 warnings.filterwarnings("ignore", category=FutureWarning)
 
-# ── Palette ────────────────────────────────────────────────────────────────────
-LOCAL_COL   = "#2166ac"   # blue
-GLOBAL_COL  = "#d6604d"   # red-orange
-HYBRID_COL  = "#5e3c99"   # purple
-NONOPT_COL  = "#4dac26"   # green  (partition-only baseline)
-ORIG_COL    = "#888888"   # grey   (legacy full-circuit reference, kept for compatibility)
+# ── Palette (Okabe-Ito — colourblind-safe for deuteranopia, protanopia, tritanopia)
+# ── Reference: https://jfly.uni-koeln.de/color/ ────────────────────────────────
+LOCAL_COL   = "#0072B2"   # blue
+GLOBAL_COL  = "#E69F00"   # orange
+HYBRID_COL  = "#CC79A7"   # rose / pink-purple
+NONOPT_COL  = "#009E73"   # bluish-green  (partition-only baseline)
+ORIG_COL    = "#999999"   # grey          (legacy full-circuit reference, kept for compatibility)
 GRID_ALPHA  = 0.22
 # FONT_TITLE  = 13
 FONT_LABEL  = 11
@@ -92,13 +93,15 @@ METHOD_STYLE: dict[str, tuple] = {
     "nonopt":  (NONOPT_COL, "D", "Non-optimised"),
 }
 
-# colours for driver bars
-DRIVER_COLOURS = ["#4393c3", "#d6604d", "#74c476", "#fd8d3c", "#9ecae1", "#bcbddc"]
+# colours for driver bars — Okabe-Ito extended (6 distinct colourblind-safe hues)
+DRIVER_COLOURS = ["#0072B2", "#E69F00", "#009E73", "#56B4E9", "#F0E442", "#CC79A7"]
 
+# 12-colour qualitative palette — Paul Tol's "Bright" (colourblind-safe)
+# Reference: https://personal.sron.nl/~pault/
 ALG_PALETTE = [
-    "#e41a1c","#377eb8","#4daf4a","#984ea3",
-    "#ff7f00","#a65628","#f781bf","#999999",
-    "#8dd3c7","#ffffb3","#bebada","#fb8072",
+    "#4477AA","#EE6677","#228833","#CCBB44",
+    "#66CCEE","#AA3377","#BBBBBB","#000000",
+    "#88CCEE","#CC6677","#DDCC77","#117733",
 ]
 
 
