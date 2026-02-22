@@ -44,7 +44,7 @@ Execution time vs circuit size:
 
 Non-optimised baseline
 ──────────────────────
-The "nonopt" method (added to main.py) applies METIS partitioning to the
+The "nonopt" method (added to main.py) applies KaHyPar partitioning to the
 original circuit with *no* optimisation.  Its avg_2q/1q/depth metrics sit on
 the same per-partition scale as local/global/hybrid, making the benefit of
 optimisation directly visible.  The old full-circuit original_2q_gate_count
@@ -477,6 +477,78 @@ def fig3(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 1d — Avg 3Q gates per partition
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def fig1d(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """
+    Average 3-qubit gates per partition vs circuit size.
+    Only meaningful when the dataset contains circuits with 3Q gates;
+    silently skipped if the column is absent or all-zero.
+    """
+    col = "avg_3q_gates_per_partition"
+    if col not in df.columns or df[col].sum() == 0:
+        print(f"  [SKIP] no 3Q gate data — skipping fig1d")
+        return
+
+    base = dict(
+        df=df, out_dir=out_dir,
+        y_col=col,
+        y_label="Avg 3Q gates per partition",
+        # title="Avg 3Q Gates per Partition vs Circuit Size",
+    )
+    all_methods = [m for m in ["local", "global", "hybrid", "nonopt"]
+                   if m in df["method"].unique()]
+    _avg_vs_size(**base, methods=["local", "global"],
+                 filename="fig1d_avg_3q.svg")
+    _avg_vs_size(**base, methods=all_methods,
+                 filename="fig1d_avg_3q_all.svg")
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  FIG 2b — Cross-partition 3Q gate cost vs circuit size
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def fig2b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
+    """
+    Mean cross-partition 3Q gate count vs circuit size, per method.
+    Shows how many 3-qubit gates require inter-QPU communication.
+    Silently skipped if the column is absent or all-zero.
+    """
+    col = "cross_partition_3q_gates"
+    if col not in df.columns or df[col].sum() == 0:
+        print(f"  [SKIP] no cross-partition 3Q gate data — skipping fig2b")
+        return
+
+    all_methods = [m for m in ["local", "global", "hybrid", "nonopt"]
+                   if m in df["method"].unique()]
+
+    grp = (
+        df[df["method"].isin(all_methods)]
+        .groupby(["num_qubits", "method"])[col]
+        .mean()
+        .reset_index()
+    )
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for m in all_methods:
+        c, marker, lbl = METHOD_STYLE[m]
+        sub = grp[grp["method"] == m].sort_values("num_qubits")
+        ax.plot(sub["num_qubits"], sub[col],
+                color=c, marker=marker, linewidth=2, markersize=6, label=lbl)
+
+    _style_ax(ax,
+        xlabel="Circuit size (num qubits)",
+        ylabel="Avg cross-partition 3Q gates",
+        # title="Cross-Partition 3Q Gate Cost vs Circuit Size",
+    )
+    ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
+    ax.legend(handles=_method_legend(all_methods), fontsize=FONT_TICK, framealpha=0.9)
+    # fig.tight_layout()
+    _save(fig, "fig2b_cross_3q.svg", out_dir)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 #  DRIVER % FIGURES — partial-R² contribution of each predictor group
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -490,11 +562,12 @@ def fig3(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 PREDICTOR_GROUPS: list[tuple[str, list[str], str]] = [
     # (group label,  columns,                   encoding)
-    ("Circuit size",       ["num_qubits"],               "numeric"),
+    ("Circuit size",           ["num_qubits"],               "numeric"),
     ("Original 2Q gate count", ["original_2q_gate_count"],   "numeric"),
-    ("Num QPUs",           ["num_qpus_tested"],           "numeric"),
-    ("Method",             ["method"],                    "onehot"),
-    ("Algorithm",          ["alg_short"],                 "onehot"),
+    ("Original 3Q gate count", ["original_3q_gate_count"],   "numeric"),
+    ("Num QPUs",               ["num_qpus_tested"],           "numeric"),
+    ("Method",                 ["method"],                    "onehot"),
+    ("Algorithm",              ["alg_short"],                 "onehot"),
 ]
 
 
@@ -908,12 +981,14 @@ def main() -> None:
     fig1b(df, out_dir)            # 3 files: fig1b_avg_1q.svg + _hybrid + _all
     fig1b_with_orig(df, out_dir)  # 1 file:  fig1b_avg_1q_with_orig.svg (nonopt baseline)
     fig1c(df, out_dir)            # 4 files: fig1c_avg_depth.svg + _hybrid + _all + _with_orig
+    fig1d(df, out_dir)            # 2 files: fig1d_avg_3q.svg + _all  (skipped if no 3Q gates)
     fig2(df, out_dir)             # 3 files: fig2_comm_cost.svg + _hybrid + _all
+    fig2b(df, out_dir)            # 1 file:  fig2b_cross_3q.svg       (skipped if no 3Q gates)
     fig3(df, out_dir)             # 3 files: fig3_gate_reduction_vs_comm.svg + _hybrid + _all
     fig_drivers(df, out_dir)      # 2 files: drivers_comm_cost_pct + drivers_computation_pct
     fig4(df, out_dir)             # 3 SVGs + 1 CSV: time figures + timing_summary.csv
 
-    print("\nAll done — 23 SVGs + 1 CSV written to ./figures/")
+    print("\nAll done — up to 25 SVGs + 1 CSV written to ./figures/  (3Q figures skipped if no 3Q gates in dataset)")
 
 
 if __name__ == "__main__":

@@ -1,36 +1,41 @@
 """
 analyse_distribution.py
 =======================
-Telegate-based distributed quantum circuit analysis using METIS graph
+Telegate-based distributed quantum circuit analysis using KaHyPar HYPERgraph
 partitioning across all QASM circuits in ./MQT.
 
 Partitioning model — TELEGATE (not QPD):
-  Cross-partition 2-qubit gates are replaced by distributed gate
+  Cross-partition multi-qubit gates are replaced by distributed gate
   operations implemented via shared entanglement (ebits).  Each
-  cross-partition 2Q gate costs exactly 1 ebit of communication.
-  Sub-circuits for each QPU contain only *local* gates; telegateable
-  interactions are tracked separately as communication cost.
+  cross-partition 2Q gate costs exactly 1 ebit; 3Q cross-partition gates
+  are tracked separately.  Sub-circuits for each QPU contain only *local*
+  gates; telegateable interactions are tracked as communication cost.
 
 Optimisation — HARDWARE-AGNOSTIC level 3:
   Uses Qiskit transpile(optimization_level=3) with no backend target,
   giving gate-count reduction without constraining to any device topology.
 
-METIS partitioning:
-  Builds a weighted qubit-interaction graph (nodes = qubits, edge weight
-  = number of 2Q gates between that pair).  METIS minimises the total
-  edge-cut weight, directly minimising telegate cost.
+KaHyPar hypergraph partitioning:
+  Builds a weighted qubit-interaction HYPERgraph (nodes = qubits,
+  hyperedge = set of qubits involved in a single multi-qubit gate, weight
+  = number of such gates sharing that exact qubit set).  KaHyPar minimises
+  the km1 (connectivity) objective over hyperedges, which directly accounts
+  for 3-qubit gates spanning multiple partitions rather than decomposing
+  them into pairwise interactions as METIS would.
 
 Four strategies tested per (circuit, k) pair
-  GLOBAL   — optimise full circuit → METIS partition → telegate sub-circuits
-  LOCAL    — METIS partition on original → optimise each sub-circuit
-  HYBRID   — optimise full circuit → METIS partition → re-optimise sub-circuits
-  NONOPT   — METIS partition on original → telegate sub-circuits (no optimisation)
+  GLOBAL   — optimise full circuit → KaHyPar partition → telegate sub-circuits
+  LOCAL    — KaHyPar partition on original → optimise each sub-circuit
+  HYBRID   — optimise full circuit → KaHyPar partition → re-optimise sub-circuits
+  NONOPT   — KaHyPar partition on original → telegate sub-circuits (no optimisation)
              Per-partition baseline: shows what optimisation actually buys you.
 
 Metrics recorded per (circuit, k, method):
-  • telegate_cost          cross-partition 2Q gate count (= ebits needed)
+  • telegate_cost          cross-partition multi-qubit gate count (= ebits needed)
+  • cross_partition_3q     cross-partition 3Q gate count specifically
+  • original_3q_gate_count total 3Q gates in the original circuit
   • partition_balance      (max_partition_size − min) / avg  (0 = perfect)
-  • avg_2q / 1q / depth / total gates per sub-circuit
+  • avg_2q / 1q / 3q / depth / total gates per sub-circuit
   • per-partition 2Q gate counts and qubit assignments
 
 QPUs tested:  2 … min(10, n_qubits)
@@ -54,7 +59,7 @@ import unittest
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-import pymetis
+import kahypar
 from qiskit import QuantumCircuit, transpile
 
 # ── Config ─────────────────────────────────────────────────────────────────────
@@ -80,53 +85,130 @@ def optimise(circ: QuantumCircuit) -> QuantumCircuit:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  METIS GRAPH PARTITIONING
+#  KAHYPAR CONFIG DISCOVERY
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def build_interaction_graph(circ: QuantumCircuit) -> tuple[list, list, list]:
+def _find_kahypar_config() -> str:
     """
-    Build a weighted qubit-interaction graph in CSR format for METIS.
+    Locate a KaHyPar .ini configuration file.
 
-    Nodes  = qubit indices (0 … n−1)
-    Edges  = pairs of qubits that share at least one 2Q gate
-    Weight = number of 2Q gates between that pair
+    Search order
+    ────────────
+    1. KAHYPAR_CONFIG environment variable  (explicit override)
+    2. <site-packages>/kahypar/bin/         (flat .so install: .so lives in
+                                             site-packages/, ini copied to
+                                             site-packages/kahypar/bin/)
+    3. <dirname(kahypar.__file__)>/bin/     (proper package install: __file__
+                                             is kahypar/__init__.py, bin/ sits
+                                             next to it)
+    4. ./kahypar/bin/                       (CWD — useful during development)
+    5. ./kahypar/config/                    (source-tree layout)
+
+    Within each directory, preferred names are tried first (km1 objective),
+    then any .ini that is present.
+
+    Raises FileNotFoundError with a diagnostic message if nothing is found.
+    """
+    # 1. Explicit env-var override
+    env = os.environ.get("KAHYPAR_CONFIG", "")
+    if env and os.path.isfile(env):
+        return env
+
+    preferred = [
+        "km1_kKaHyPar_sea20.ini",
+        "km1_direct_kway_sea20.ini",
+        "cut_kKaHyPar_sea20.ini",
+        "cut_direct_kway_sea20.ini",
+    ]
+
+    kahypar_file_dir = os.path.dirname(os.path.abspath(kahypar.__file__))
+    candidate_dirs = [
+        # 2. flat .so: site-packages/kahypar/bin/  (manual install path)
+        os.path.join(kahypar_file_dir, "kahypar", "bin"),
+        # 3. proper package: site-packages/kahypar/bin/ (same path via __init__)
+        os.path.join(kahypar_file_dir, "bin"),
+        # 4. CWD-relative
+        os.path.join(os.getcwd(), "kahypar", "bin"),
+        # 5. Source-tree layout
+        os.path.join(os.getcwd(), "kahypar", "config"),
+    ]
+
+    for d in candidate_dirs:
+        if not os.path.isdir(d):
+            continue
+        for name in preferred:
+            p = os.path.join(d, name)
+            if os.path.exists(p):
+                return p
+        # Fall back to any .ini in this directory
+        for fname in sorted(os.listdir(d)):
+            if fname.endswith(".ini"):
+                return os.path.join(d, fname)
+
+    searched = "\n  ".join(candidate_dirs)
+    raise FileNotFoundError(
+        "No KaHyPar .ini config file found.  Searched:\n"
+        f"  {searched}\n"
+        "Fix options:\n"
+        "  • Set the KAHYPAR_CONFIG env var to the full path of an .ini file\n"
+        "  • Copy the .ini files from kahypar/config/ into one of the paths above\n"
+        "    e.g.  mkdir -p <site-packages>/kahypar/bin\n"
+        "          cp kahypar/config/*.ini <site-packages>/kahypar/bin/"
+    )
+
+_KAHYPAR_CONFIG = None   # cached on first use (per-process)
+
+
+def _get_kahypar_config() -> str:
+    global _KAHYPAR_CONFIG
+    if _KAHYPAR_CONFIG is None:
+        _KAHYPAR_CONFIG = _find_kahypar_config()
+    return _KAHYPAR_CONFIG
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  KAHYPAR HYPERGRAPH PARTITIONING
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def build_hyperedges(circ: QuantumCircuit) -> tuple[list[frozenset[int]], list[int]]:
+    """
+    Extract weighted hyperedges from a circuit for KaHyPar.
+
+    Each distinct multi-qubit gate *pattern* (the frozenset of qubit indices
+    involved) becomes one hyperedge.  The weight is the number of times that
+    exact qubit set appears together in the circuit.
 
     Returns
     -------
-    xadj     : CSR row-pointer list (length n+1)
-    adjncy   : CSR column-index list
-    eweights : edge weights parallel to adjncy
+    edges   : list of frozensets, each frozenset is a set of qubit indices
+    weights : parallel list of integer weights (gate repetition counts)
     """
-    n = circ.num_qubits
-    adj: dict[int, dict[int, int]] = defaultdict(lambda: defaultdict(int))
-
+    weight_map: dict[frozenset[int], int] = defaultdict(int)
     for instr in circ.data:
-        if len(instr.qubits) == 2:
-            q0 = circ.find_bit(instr.qubits[0]).index
-            q1 = circ.find_bit(instr.qubits[1]).index
-            if q0 != q1:
-                adj[q0][q1] += 1
-                adj[q1][q0] += 1
+        if instr.operation.name in ("barrier", "measure"):
+            continue
+        n_q = len(instr.qubits)
+        if n_q >= 2:
+            q_set = frozenset(circ.find_bit(q).index for q in instr.qubits)
+            if len(q_set) >= 2:          # guard against duplicated qubit args
+                weight_map[q_set] += 1
 
-    xadj: list[int]     = [0]
-    adjncy: list[int]   = []
-    eweights: list[int] = []
-
-    for i in range(n):
-        for j in sorted(adj[i]):
-            adjncy.append(j)
-            eweights.append(adj[i][j])
-        xadj.append(len(adjncy))
-
-    return xadj, adjncy, eweights
+    edges   = list(weight_map.keys())
+    weights = [weight_map[e] for e in edges]
+    return edges, weights
 
 
-def metis_partition(circ: QuantumCircuit, k: int) -> list[int]:
+def kahypar_partition(circ: QuantumCircuit, k: int) -> list[int]:
     """
-    Partition the circuit's qubits into k groups using METIS.
+    Partition the circuit's qubits into k groups using KaHyPar.
 
-    METIS minimises the total edge-cut weight of the qubit-interaction graph,
-    which directly minimises the number of cross-partition 2Q gates (telegates).
+    Builds a weighted hypergraph where each multi-qubit gate is a hyperedge
+    connecting all of the gate's qubits.  3-qubit (and higher) gates are
+    therefore represented faithfully — no pairwise decomposition needed.
+
+    KaHyPar minimises the km1 (connectivity minus 1) objective, which
+    penalises each hyperedge proportional to the number of blocks it spans
+    minus one.  This directly minimises inter-QPU communication.
 
     Returns
     -------
@@ -137,19 +219,44 @@ def metis_partition(circ: QuantumCircuit, k: int) -> list[int]:
 
     # Degenerate cases
     if k >= n:
-        return list(range(n))          # one qubit per partition
+        return list(range(n))
     if k == 1:
         return [0] * n
 
-    xadj, adjncy, eweights = build_interaction_graph(circ)
+    edges, eweights = build_hyperedges(circ)
 
-    # If there are no 2Q gates the graph has no edges; distribute evenly
-    if not adjncy:
+    # No multi-qubit gates at all → distribute evenly
+    if not edges:
         return [i * k // n for i in range(n)]
 
-    csr = pymetis.CSRAdjacency(xadj, adjncy)
-    result = pymetis.part_graph(k, adjacency=csr, eweights=eweights)
-    return list(result.vertex_part)
+    # Build KaHyPar CSR-style hyperedge representation
+    hyperedge_vertices: list[int] = []
+    hyperedge_indices:  list[int] = [0]
+    for edge in edges:
+        hyperedge_vertices.extend(sorted(edge))
+        hyperedge_indices.append(len(hyperedge_vertices))
+
+    num_hyperedges = len(edges)
+    vertex_weights = [1] * n
+
+    context = kahypar.Context()
+    context.loadINIconfiguration(_get_kahypar_config())
+    context.setK(k)
+    context.setEpsilon(0.03)     # 3 % imbalance tolerance
+    context.suppressOutput(True)
+
+    hg = kahypar.Hypergraph(
+        n,
+        num_hyperedges,
+        hyperedge_indices,
+        hyperedge_vertices,
+        k,
+        eweights,
+        vertex_weights,
+    )
+
+    kahypar.partition(hg, context)
+    return [hg.blockID(v) for v in range(n)]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -159,30 +266,30 @@ def metis_partition(circ: QuantumCircuit, k: int) -> list[int]:
 def build_telegate_subcircuits(
     circ: QuantumCircuit,
     membership: list[int],
-) -> tuple[dict[str, QuantumCircuit], int, list[tuple]]:
+) -> tuple[dict[str, QuantumCircuit], int, int, list[tuple]]:
     """
     Decompose a circuit into per-QPU sub-circuits using the telegate model.
 
     For each instruction in ``circ``:
     * All qubits in the same partition  → kept as a *local* gate in that
       partition's sub-circuit (no communication overhead).
-    * Qubits spanning two partitions    → counted as a *telegate* operation
-      (costs 1 ebit of quantum communication between the two QPUs) and is
-      *not* inserted into either sub-circuit.
+    * Qubits spanning two+ partitions   → counted as a *telegate* operation
+      (costs ebits of quantum communication) and is *not* inserted into any
+      sub-circuit.
 
-    This models the distributed-CNOT / cat-entanglement telegate protocol
-    where one ebit is consumed per cross-partition 2Q gate.
+    3-qubit cross-partition gates are tracked separately in ``telegate_3q``.
 
     Parameters
     ----------
     circ       : optimised (or original) QuantumCircuit
-    membership : list mapping qubit index → QPU index (from metis_partition)
+    membership : list mapping qubit index → QPU index (from kahypar_partition)
 
     Returns
     -------
     subcircuits     : dict  label → QuantumCircuit  (local gates only)
-    telegate_count  : int   number of cross-partition 2Q gates (= ebits needed)
-    telegate_details: list of (gate_name, partition_label_A, partition_label_B)
+    telegate_count  : int   total cross-partition multi-qubit gate count
+    telegate_3q     : int   cross-partition 3-qubit gate count specifically
+    telegate_details: list of (gate_name, tuple_of_partition_labels_involved)
     """
     n = circ.num_qubits
 
@@ -209,6 +316,7 @@ def build_telegate_subcircuits(
     }
 
     telegate_count    = 0
+    telegate_3q       = 0
     telegate_details: list[tuple] = []
 
     for instr in circ.data:
@@ -226,14 +334,16 @@ def build_telegate_subcircuits(
             local_qubits = [sc.qubits[local_idx[qi]] for qi in q_indices]
             sc.append(op.copy(), local_qubits)
         else:
-            # ── Telegate (cross-partition 2Q gate) ──────────────────────────
-            # Each such gate is replaced by a distributed-gate protocol using
-            # one shared ebit; it does not appear in either sub-circuit.
+            # ── Telegate (cross-partition gate) ─────────────────────────────
+            # Gate spans multiple QPUs; implemented via distributed-gate
+            # protocol (ebit consumption). Not inserted into any sub-circuit.
             telegate_count += 1
-            sorted_lbls = sorted(labels_involved)
-            telegate_details.append((op.name, sorted_lbls[0], sorted_lbls[1]))
+            sorted_lbls = tuple(sorted(labels_involved))
+            telegate_details.append((op.name, sorted_lbls))
+            if len(q_indices) == 3:
+                telegate_3q += 1
 
-    return subcircuits, telegate_count, telegate_details
+    return subcircuits, telegate_count, telegate_3q, telegate_details
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -279,6 +389,14 @@ def count_1q(circ: QuantumCircuit) -> int:
     )
 
 
+def count_3q(circ: QuantumCircuit) -> int:
+    """Count 3-qubit (and higher) gates, excluding barriers."""
+    return sum(
+        1 for instr in circ.data
+        if len(instr.qubits) >= 3 and instr.operation.name != "barrier"
+    )
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 #  STRATEGIES
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -288,25 +406,25 @@ def analyse_global(circ: QuantumCircuit, k: int) -> dict:
     GLOBAL strategy
     ───────────────
     1. Optimise the *full* circuit (hardware-agnostic, level 3).
-    2. METIS-partition the optimised circuit into k QPUs.
+    2. KaHyPar-partition the optimised circuit into k QPUs.
     3. Build per-QPU sub-circuits via telegate decomposition.
 
     Pro:  global optimiser sees the whole circuit; best gate reduction.
     Con:  partition is applied *after* optimisation, so the layout may not
           align well with device boundaries.
     """
-    t0 = time.perf_counter()
-    opt  = optimise(circ)
-    mem  = metis_partition(opt, k)
-    subs, tg, tg_det = build_telegate_subcircuits(opt, mem)
-    return _build_result(subs, tg, tg_det, mem, t0)
+    t0  = time.perf_counter()
+    opt = optimise(circ)
+    mem = kahypar_partition(opt, k)
+    subs, tg, tg3, tg_det = build_telegate_subcircuits(opt, mem)
+    return _build_result(subs, tg, tg3, tg_det, mem, t0)
 
 
 def analyse_local(circ: QuantumCircuit, k: int) -> dict:
     """
     LOCAL strategy
     ──────────────
-    1. METIS-partition the *original* circuit into k QPUs.
+    1. KaHyPar-partition the *original* circuit into k QPUs.
     2. Build per-QPU sub-circuits via telegate decomposition.
     3. Optimise each sub-circuit independently.
 
@@ -315,11 +433,11 @@ def analyse_local(circ: QuantumCircuit, k: int) -> dict:
     Con:  global optimisation opportunities (e.g. cross-partition
           cancellations) are missed.
     """
-    t0 = time.perf_counter()
-    mem  = metis_partition(circ, k)
-    subs, tg, tg_det = build_telegate_subcircuits(circ, mem)
+    t0  = time.perf_counter()
+    mem = kahypar_partition(circ, k)
+    subs, tg, tg3, tg_det = build_telegate_subcircuits(circ, mem)
     subs = {lbl: optimise(sc) for lbl, sc in subs.items()}
-    return _build_result(subs, tg, tg_det, mem, t0)
+    return _build_result(subs, tg, tg3, tg_det, mem, t0)
 
 
 def analyse_hybrid(circ: QuantumCircuit, k: int) -> dict:
@@ -327,7 +445,7 @@ def analyse_hybrid(circ: QuantumCircuit, k: int) -> dict:
     HYBRID strategy
     ───────────────
     1. Optimise the *full* circuit (same as GLOBAL step 1).
-    2. METIS-partition the optimised circuit (same as GLOBAL step 2).
+    2. KaHyPar-partition the optimised circuit (same as GLOBAL step 2).
     3. Build per-QPU sub-circuits via telegate decomposition.
     4. Re-optimise each sub-circuit independently (same as LOCAL step 3).
 
@@ -336,19 +454,19 @@ def analyse_hybrid(circ: QuantumCircuit, k: int) -> dict:
     Con:  runs two full optimisation passes — the most expensive strategy.
           Telegate cost is identical to GLOBAL (same partition step).
     """
-    t0 = time.perf_counter()
-    opt  = optimise(circ)                           # pre-optimise (global)
-    mem  = metis_partition(opt, k)
-    subs, tg, tg_det = build_telegate_subcircuits(opt, mem)
-    subs = {lbl: optimise(sc) for lbl, sc in subs.items()}  # post-optimise
-    return _build_result(subs, tg, tg_det, mem, t0)
+    t0  = time.perf_counter()
+    opt = optimise(circ)                                             # pre-optimise (global)
+    mem = kahypar_partition(opt, k)
+    subs, tg, tg3, tg_det = build_telegate_subcircuits(opt, mem)
+    subs = {lbl: optimise(sc) for lbl, sc in subs.items()}          # post-optimise
+    return _build_result(subs, tg, tg3, tg_det, mem, t0)
 
 
 def analyse_nonopt(circ: QuantumCircuit, k: int) -> dict:
     """
     NON-OPTIMISED strategy (partition-only baseline)
     ─────────────────────────────────────────────────
-    1. METIS-partition the *original* circuit into k QPUs.
+    1. KaHyPar-partition the *original* circuit into k QPUs.
     2. Build per-QPU sub-circuits via telegate decomposition.
 
     No optimisation is applied at any stage.  This gives a per-partition
@@ -361,14 +479,15 @@ def analyse_nonopt(circ: QuantumCircuit, k: int) -> dict:
     Con:  not a useful deployment strategy — purely diagnostic.
     """
     t0  = time.perf_counter()
-    mem = metis_partition(circ, k)
-    subs, tg, tg_det = build_telegate_subcircuits(circ, mem)
-    return _build_result(subs, tg, tg_det, mem, t0)
+    mem = kahypar_partition(circ, k)
+    subs, tg, tg3, tg_det = build_telegate_subcircuits(circ, mem)
+    return _build_result(subs, tg, tg3, tg_det, mem, t0)
 
 
 def _build_result(
     subcircuits:      dict[str, QuantumCircuit],
     telegate_count:   int,
+    telegate_3q:      int,
     telegate_details: list[tuple],
     membership:       list[int],
     t0:               float,
@@ -378,13 +497,14 @@ def _build_result(
 
     per_part_2q    = {lbl: count_2q(sc)  for lbl, sc in subcircuits.items()}
     per_part_1q    = {lbl: count_1q(sc)  for lbl, sc in subcircuits.items()}
+    per_part_3q    = {lbl: count_3q(sc)  for lbl, sc in subcircuits.items()}
     per_part_qubits = {lbl: sc.num_qubits for lbl, sc in subcircuits.items()}
     per_part_depth  = {
         lbl: sc.depth(filter_function=lambda i: i.operation.name != "barrier")
         for lbl, sc in subcircuits.items()
     }
     per_part_total = {
-        lbl: per_part_2q[lbl] + per_part_1q[lbl]
+        lbl: per_part_2q[lbl] + per_part_1q[lbl] + per_part_3q[lbl]
         for lbl in subcircuits
     }
 
@@ -392,33 +512,36 @@ def _build_result(
         vals = list(d.values())
         return round(sum(vals) / len(vals), 4) if vals else float("nan")
 
-    labels     = sorted(subcircuits.keys())
-    counts_2q  = [per_part_2q.get(lbl, 0) for lbl in labels]
-    avg_2q     = sum(counts_2q) / n_partitions if n_partitions else float("nan")
+    labels    = sorted(subcircuits.keys())
+    counts_2q = [per_part_2q.get(lbl, 0) for lbl in labels]
+    avg_2q    = sum(counts_2q) / n_partitions if n_partitions else float("nan")
 
     # Partition balance: 0 = perfectly even, higher = more skewed
-    q_counts  = list(per_part_qubits.values())
-    avg_q     = sum(q_counts) / len(q_counts) if q_counts else 1
-    balance   = round(
+    q_counts = list(per_part_qubits.values())
+    avg_q    = sum(q_counts) / len(q_counts) if q_counts else 1
+    balance  = round(
         (max(q_counts) - min(q_counts)) / avg_q if avg_q > 0 else 0.0, 4
     )
 
     return {
-        "n_partitions":            n_partitions,
-        "telegate_cost":           telegate_count,
-        "comm_cost":               telegate_count,   # CSV alias
-        "telegate_details":        telegate_details,
-        "membership":              membership,
-        "avg_2q_per_partition":    round(avg_2q, 4),
-        "avg_1q_per_partition":    _avg(per_part_1q),
-        "avg_depth_per_partition": _avg(per_part_depth),
-        "avg_total_per_partition": _avg(per_part_total),
-        "per_partition_2q":        per_part_2q,
-        "per_partition_1q":        per_part_1q,
-        "per_partition_depth":     per_part_depth,
-        "per_partition_qubits":    per_part_qubits,
-        "partition_balance":       balance,
-        "time_sec":                round(time.perf_counter() - t0, 4),
+        "n_partitions":             n_partitions,
+        "telegate_cost":            telegate_count,
+        "comm_cost":                telegate_count,   # CSV alias
+        "cross_partition_3q":       telegate_3q,
+        "telegate_details":         telegate_details,
+        "membership":               membership,
+        "avg_2q_per_partition":     round(avg_2q, 4),
+        "avg_1q_per_partition":     _avg(per_part_1q),
+        "avg_3q_per_partition":     _avg(per_part_3q),
+        "avg_depth_per_partition":  _avg(per_part_depth),
+        "avg_total_per_partition":  _avg(per_part_total),
+        "per_partition_2q":         per_part_2q,
+        "per_partition_1q":         per_part_1q,
+        "per_partition_3q":         per_part_3q,
+        "per_partition_depth":      per_part_depth,
+        "per_partition_qubits":     per_part_qubits,
+        "partition_balance":        balance,
+        "time_sec":                 round(time.perf_counter() - t0, 4),
     }
 
 
@@ -427,9 +550,9 @@ def _build_result(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 METHODS: dict[str, callable] = {
-    # "global":  analyse_global,
-    # "local":   analyse_local,
-    # "hybrid":  analyse_hybrid,
+    "global":  analyse_global,
+    "local":   analyse_local,
+    "hybrid":  analyse_hybrid,
     "nonopt":  analyse_nonopt,
 }
 
@@ -438,7 +561,7 @@ def file_worker(args: tuple) -> dict:
     """
     Process one QASM file end-to-end for all (k, method) combinations.
 
-    Load → record orig_2q → run all strategies for k = 2..max_k → return.
+    Load → record orig_2q / orig_3q → run all strategies for k = 2..max_k.
     """
     path, alg_name, n_qubits_fname = args
     fname      = os.path.basename(path)
@@ -465,6 +588,7 @@ def file_worker(args: tuple) -> dict:
     n_qubits   = n
     orig_2q    = count_2q(circ)
     orig_1q    = count_1q(circ)
+    orig_3q    = count_3q(circ)
     orig_depth = circ.depth(
         filter_function=lambda i: i.operation.name != "barrier"
     )
@@ -479,8 +603,8 @@ def file_worker(args: tuple) -> dict:
         )
 
     logs.append(
-        f"  {n_qubits}q | orig_2q={orig_2q} | orig_1q={orig_1q} "
-        f"| orig_depth={orig_depth} | k=2..{max_k}"
+        f"  {n_qubits}q | orig_2q={orig_2q} | orig_3q={orig_3q} "
+        f"| orig_1q={orig_1q} | orig_depth={orig_depth} | k=2..{max_k}"
     )
 
     results = []
@@ -492,6 +616,7 @@ def file_worker(args: tuple) -> dict:
                 logs.append(
                     f"  k={k:2d}  {method_name:<8}  "
                     f"telegate={r['telegate_cost']:4d}  "
+                    f"tg3q={r['cross_partition_3q']:3d}  "
                     f"avg2q={r['avg_2q_per_partition']:.2f}  "
                     f"balance={r['partition_balance']:.3f}  "
                     f"t={r['time_sec']:.3f}s"
@@ -507,6 +632,7 @@ def file_worker(args: tuple) -> dict:
         n_qubits=n_qubits,
         orig_2q=orig_2q,
         orig_1q=orig_1q,
+        orig_3q=orig_3q,
         orig_depth=orig_depth,
         results=results,
         logs=logs,
@@ -522,11 +648,13 @@ def file_worker(args: tuple) -> dict:
 def build_header() -> list[str]:
     base = [
         "algorithm_name", "num_qubits",
-        "original_2q_gate_count", "original_1q_gate_count", "original_depth",
+        "original_2q_gate_count", "original_1q_gate_count",
+        "original_3q_gate_count", "original_depth",
         "method", "num_qpus_tested", "num_partitions",
-        "telegate_cost", "partition_balance",
+        "telegate_cost", "cross_partition_3q_gates", "partition_balance",
         "avg_2q_gates_per_partition", "avg_1q_gates_per_partition",
-        "avg_depth_per_partition",    "avg_total_gates_per_partition",
+        "avg_3q_gates_per_partition", "avg_depth_per_partition",
+        "avg_total_gates_per_partition",
     ]
     part_2q_cols    = [f"2q_gates_partition_{PARTITION_LABELS[i]}"  for i in range(MAX_QPUS)]
     part_qubit_cols = [f"qubits_partition_{PARTITION_LABELS[i]}"    for i in range(MAX_QPUS)]
@@ -538,30 +666,34 @@ def build_row(
     n_qubits:   int,
     orig_2q:    int,
     orig_1q:    int,
+    orig_3q:    int,
     orig_depth: int,
     method:     str,
     k:          int,
     result:     dict,
     header:     list[str],
 ) -> list:
-    per_2q  = result["per_partition_2q"]
-    per_q   = result.get("per_partition_qubits", {})
+    per_2q = result["per_partition_2q"]
+    per_q  = result.get("per_partition_qubits", {})
     row = {
-        "algorithm_name":               alg_name,
-        "num_qubits":                   n_qubits,
-        "original_2q_gate_count":       orig_2q,
-        "original_1q_gate_count":       orig_1q,
-        "original_depth":               orig_depth,
-        "method":                       method,
-        "num_qpus_tested":              k,
-        "num_partitions":               result["n_partitions"],
-        "telegate_cost":                result["telegate_cost"],
-        "partition_balance":            result["partition_balance"],
-        "avg_2q_gates_per_partition":   result["avg_2q_per_partition"],
-        "avg_1q_gates_per_partition":   result["avg_1q_per_partition"],
-        "avg_depth_per_partition":      result["avg_depth_per_partition"],
-        "avg_total_gates_per_partition":result["avg_total_per_partition"],
-        "time_sec":                     result["time_sec"],
+        "algorithm_name":                alg_name,
+        "num_qubits":                    n_qubits,
+        "original_2q_gate_count":        orig_2q,
+        "original_1q_gate_count":        orig_1q,
+        "original_3q_gate_count":        orig_3q,
+        "original_depth":                orig_depth,
+        "method":                        method,
+        "num_qpus_tested":               k,
+        "num_partitions":                result["n_partitions"],
+        "telegate_cost":                 result["telegate_cost"],
+        "cross_partition_3q_gates":      result["cross_partition_3q"],
+        "partition_balance":             result["partition_balance"],
+        "avg_2q_gates_per_partition":    result["avg_2q_per_partition"],
+        "avg_1q_gates_per_partition":    result["avg_1q_per_partition"],
+        "avg_3q_gates_per_partition":    result["avg_3q_per_partition"],
+        "avg_depth_per_partition":       result["avg_depth_per_partition"],
+        "avg_total_gates_per_partition": result["avg_total_per_partition"],
+        "time_sec":                      result["time_sec"],
     }
     for col in header:
         if col.startswith("2q_gates_partition_"):
@@ -619,6 +751,14 @@ def _parse_qasm_entry(fname: str) -> tuple:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
+    # ── Validate KaHyPar config up-front so it fails loudly, not silently ──────
+    try:
+        cfg = _get_kahypar_config()
+        print(f"KaHyPar config : {cfg}")
+    except FileNotFoundError as e:
+        print(f"[ERROR] {e}")
+        return
+
     if not os.path.isdir(MQT_DIR):
         print(f"[ERROR] MQT directory not found: {MQT_DIR}")
         return
@@ -640,7 +780,7 @@ def main() -> None:
     workers      = min(NUM_WORKERS, total)
 
     print(f"Found {total} QASM file(s) in {MQT_DIR}")
-    print(f"Running with {workers} worker(s) — strategies: global + local + hybrid + nonopt\n")
+    print(f"Running with {workers} worker(s) — strategies: {', '.join(METHODS)}\n")
 
     with open(OUTPUT_CSV, "w", newline="") as csv_file:
         writer = csv.writer(csv_file)
@@ -675,8 +815,9 @@ def main() -> None:
                     for k, method, r in res["results"]:
                         writer.writerow(
                             build_row(
-                                res["alg_name"], res["n_qubits"], res["orig_2q"],
-                                res["orig_1q"], res["orig_depth"],
+                                res["alg_name"], res["n_qubits"],
+                                res["orig_2q"], res["orig_1q"], res["orig_3q"],
+                                res["orig_depth"],
                                 method, k, r, header,
                             )
                         )
@@ -699,15 +840,16 @@ def main() -> None:
 class TestTelegatePartitioning(unittest.TestCase):
     """
     Tests verify:
-      • METIS produces correctly structured partitions
-      • METIS minimises cuts relative to random assignment
-      • Sub-circuits contain only local gates (no cross-partition 2Q gates)
+      • KaHyPar produces correctly structured partitions
+      • KaHyPar minimises cuts relative to random assignment
+      • Sub-circuits contain only local gates (no cross-partition multi-qubit gates)
       • Local 2Q + telegate = original 2Q (conservation)
       • Telegate cost matches the actual cross-partition cut count
-      • All three strategies return structurally valid results
+      • 3-qubit cross-partition gates are tracked separately
+      • All strategies return structurally valid results
       • Global and Hybrid agree on telegate cost (same partition step)
       • Partition balance is reasonable for all methods
-      • Interaction graph correctly captures repeated-gate weights
+      • Hyperedges correctly capture repeated-gate weights and 3Q gates
     """
 
     # ── Circuit factories ─────────────────────────────────────────────────────
@@ -743,77 +885,83 @@ class TestTelegatePartitioning(unittest.TestCase):
         return qc
 
     @staticmethod
+    def _toffoli_chain(n: int = 6) -> QuantumCircuit:
+        """Chain of Toffoli (CCX) gates: CCX(i, i+1, i+2) for i in range(n-2)."""
+        qc = QuantumCircuit(n)
+        for i in range(n - 2):
+            qc.ccx(i, i + 1, i + 2)
+        return qc
+
+    @staticmethod
     def _count_cross_cuts(circ: QuantumCircuit, membership: list[int]) -> int:
-        """Helper: count cross-partition 2Q gates by membership list."""
+        """Helper: count cross-partition multi-qubit gates by membership list."""
         cuts = 0
         for instr in circ.data:
-            if len(instr.qubits) == 2:
-                q0 = circ.find_bit(instr.qubits[0]).index
-                q1 = circ.find_bit(instr.qubits[1]).index
-                if membership[q0] != membership[q1]:
+            if len(instr.qubits) >= 2:
+                partitions = {membership[circ.find_bit(q).index] for q in instr.qubits}
+                if len(partitions) > 1:
                     cuts += 1
         return cuts
 
-    # ── METIS: partition structure ────────────────────────────────────────────
+    # ── KaHyPar: partition structure ─────────────────────────────────────────
 
-    def test_metis_length_equals_num_qubits(self):
+    def test_kahypar_length_equals_num_qubits(self):
         """Membership list must have one entry per qubit."""
         for circ, k in [(self._chain(8), 4), (self._ghz(6), 3)]:
-            mem = metis_partition(circ, k)
+            mem = kahypar_partition(circ, k)
             self.assertEqual(len(mem), circ.num_qubits,
                 f"Expected {circ.num_qubits} membership entries, got {len(mem)}")
 
-    def test_metis_values_in_range(self):
+    def test_kahypar_values_in_range(self):
         """All membership values must be in [0, k)."""
         circ = self._chain(10)
         for k in (2, 5):
-            mem = metis_partition(circ, k)
+            mem = kahypar_partition(circ, k)
             self.assertTrue(all(0 <= m < k for m in mem),
                 f"Membership values out of range for k={k}: {set(mem)}")
 
-    def test_metis_produces_at_most_k_partitions(self):
-        """METIS should use ≤ k distinct partition labels."""
+    def test_kahypar_produces_at_most_k_partitions(self):
+        """KaHyPar should use ≤ k distinct partition labels."""
         circ = self._ghz(8)
         for k in (2, 4):
-            mem = metis_partition(circ, k)
+            mem = kahypar_partition(circ, k)
             n_unique = len(set(mem))
             self.assertLessEqual(n_unique, k,
-                f"METIS produced {n_unique} partitions for k={k}")
+                f"KaHyPar produced {n_unique} partitions for k={k}")
             self.assertGreaterEqual(n_unique, 1)
 
-    def test_metis_degenerate_k_ge_n(self):
+    def test_kahypar_degenerate_k_ge_n(self):
         """When k ≥ n_qubits every qubit should be its own partition."""
         circ = self._chain(4)
-        mem  = metis_partition(circ, 10)   # k > n
+        mem  = kahypar_partition(circ, 10)   # k > n
         self.assertEqual(len(mem), 4)
-        # Each value unique (one qubit per partition)
         self.assertEqual(len(set(mem)), 4)
 
-    def test_metis_balance(self):
+    def test_kahypar_balance(self):
         """
         For a balanced circuit the largest partition should be at most
-        3× the size of the smallest (generous bound for METIS heuristics).
+        3× the size of the smallest (generous bound for heuristics).
         """
         from collections import Counter
         circ = self._chain(8)
         for k in (2, 4):
-            mem    = metis_partition(circ, k)
+            mem    = kahypar_partition(circ, k)
             counts = list(Counter(mem).values())
             ratio  = max(counts) / min(counts)
             self.assertLessEqual(ratio, 3.0,
                 f"Imbalanced partitions k={k}: sizes={counts}, ratio={ratio:.2f}")
 
-    def test_metis_minimises_cuts_vs_random(self):
+    def test_kahypar_minimises_cuts_vs_random(self):
         """
-        METIS cut count must be ≤ the average of 30 random partitions.
-        This validates that METIS is actually minimising telegate cost.
+        KaHyPar cut count must be ≤ the average of 30 random partitions.
+        This validates that KaHyPar is actually minimising telegate cost.
         """
         import random
         random.seed(0)
         circ = self._chain(12)
         k    = 4
 
-        metis_cuts = self._count_cross_cuts(circ, metis_partition(circ, k))
+        kahypar_cuts = self._count_cross_cuts(circ, kahypar_partition(circ, k))
 
         n = circ.num_qubits
         random_cuts = [
@@ -823,69 +971,61 @@ class TestTelegatePartitioning(unittest.TestCase):
         avg_random = sum(random_cuts) / len(random_cuts)
 
         self.assertLessEqual(
-            metis_cuts, avg_random,
-            f"METIS cuts ({metis_cuts}) > avg random cuts ({avg_random:.1f}) — "
+            kahypar_cuts, avg_random,
+            f"KaHyPar cuts ({kahypar_cuts}) > avg random cuts ({avg_random:.1f}) — "
             "partitioner is not minimising telegate cost"
         )
 
-    def test_metis_star_keeps_hub_local(self):
+    def test_kahypar_star_keeps_hub_local(self):
         """
-        For a star topology with k=2, METIS should place the hub (qubit 0)
-        in one partition and split spokes, yielding fewer cuts than a
-        split that separates the hub from all its neighbours.
+        For a star topology with k=2, KaHyPar should yield fewer cuts than
+        a split that separates the hub (qubit 0) from all its neighbours.
         """
         circ = self._star(6)   # qubit 0 connects to 1..5
-        mem  = metis_partition(circ, 2)
+        mem  = kahypar_partition(circ, 2)
         cuts = self._count_cross_cuts(circ, mem)
         # Worst case (hub alone vs all spokes) = 5 cuts.
-        # METIS should do strictly better.
         self.assertLess(cuts, 5,
             f"Star topology: expected < 5 cuts, got {cuts} (hub may be isolated)")
 
-    # ── Interaction graph ─────────────────────────────────────────────────────
+    # ── Hyperedge building ────────────────────────────────────────────────────
 
-    def test_interaction_graph_edge_weight_reflects_repetition(self):
+    def test_hyperedge_weight_reflects_repetition(self):
         """Repeated 2Q gates between the same qubit pair increase edge weight."""
         qc = QuantumCircuit(3)
         qc.cx(0, 1)
         qc.cx(0, 1)   # applied twice → weight 2
         qc.cx(1, 2)   # applied once  → weight 1
 
-        xadj, adjncy, eweights = build_interaction_graph(qc)
+        edges, weights = build_hyperedges(qc)
 
-        # Node 0's neighbours start at xadj[0] and end at xadj[1]
-        start, end = xadj[0], xadj[1]
-        nbrs   = adjncy[start:end]
-        wts    = eweights[start:end]
+        edge_to_weight = {e: w for e, w in zip(edges, weights)}
+        e01 = frozenset({0, 1})
+        e12 = frozenset({1, 2})
+        self.assertIn(e01, edge_to_weight, "Hyperedge (0,1) not found")
+        self.assertIn(e12, edge_to_weight, "Hyperedge (1,2) not found")
+        self.assertEqual(edge_to_weight[e01], 2,
+            f"Hyperedge (0,1) should have weight 2, got {edge_to_weight[e01]}")
+        self.assertEqual(edge_to_weight[e12], 1,
+            f"Hyperedge (1,2) should have weight 1, got {edge_to_weight[e12]}")
 
-        self.assertIn(1, nbrs, "Node 0 should have neighbour 1")
-        w01 = wts[nbrs.index(1)]
-        self.assertEqual(w01, 2, f"Edge (0,1) should have weight 2, got {w01}")
+    def test_hyperedge_captures_3q_gates(self):
+        """3-qubit gates must produce hyperedges of size 3."""
+        qc = QuantumCircuit(4)
+        qc.ccx(0, 1, 2)   # Toffoli: 3-qubit gate
+        qc.cx(2, 3)       # standard 2-qubit gate
 
-    def test_interaction_graph_symmetry(self):
-        """Adjacency must be symmetric: if i→j then j→i with same weight."""
-        circ = self._ghz(5)
-        xadj, adjncy, eweights = build_interaction_graph(circ)
-        n = circ.num_qubits
+        edges, weights = build_hyperedges(qc)
+        edge_sizes = [len(e) for e in edges]
+        self.assertIn(3, edge_sizes, "No 3-vertex hyperedge found for CCX gate")
+        self.assertIn(2, edge_sizes, "No 2-vertex hyperedge found for CX gate")
 
-        for i in range(n):
-            i_nbrs = {adjncy[xadj[i] + t]: eweights[xadj[i] + t]
-                      for t in range(xadj[i + 1] - xadj[i])}
-            for j, w in i_nbrs.items():
-                j_nbrs = {adjncy[xadj[j] + t]: eweights[xadj[j] + t]
-                          for t in range(xadj[j + 1] - xadj[j])}
-                self.assertIn(i, j_nbrs, f"Edge ({i},{j}) present but ({j},{i}) missing")
-                self.assertEqual(j_nbrs[i], w,
-                    f"Edge ({i},{j}) weight {w} ≠ reverse edge weight {j_nbrs[i]}")
-
-    def test_interaction_graph_no_self_loops(self):
-        """No qubit should appear as its own neighbour."""
-        circ = self._chain(6)
-        xadj, adjncy, _ = build_interaction_graph(circ)
-        n = circ.num_qubits
-        for i in range(n):
-            nbrs = adjncy[xadj[i]:xadj[i + 1]]
-            self.assertNotIn(i, nbrs, f"Qubit {i} has a self-loop")
+    def test_hyperedge_no_single_qubit_edges(self):
+        """1-qubit gates must not produce hyperedges."""
+        qc = QuantumCircuit(3)
+        qc.h(0); qc.x(1); qc.z(2)
+        edges, _ = build_hyperedges(qc)
+        self.assertEqual(len(edges), 0, "1Q gates should not produce hyperedges")
 
     # ── Telegate decomposition ────────────────────────────────────────────────
 
@@ -893,40 +1033,38 @@ class TestTelegatePartitioning(unittest.TestCase):
         """Sub-circuit qubit counts must partition the full qubit register."""
         circ = self._ghz(6)
         mem  = [0, 0, 0, 1, 1, 1]
-        subs, _, _ = build_telegate_subcircuits(circ, mem)
+        subs, _, _, _ = build_telegate_subcircuits(circ, mem)
         self.assertEqual(
             sum(sc.num_qubits for sc in subs.values()), circ.num_qubits
         )
 
     def test_no_cross_partition_gates_in_subcircuits(self):
         """
-        After decomposition, no sub-circuit may contain a 2Q gate whose
-        qubit indices span more than one QPU (they must all be local).
+        After decomposition, no sub-circuit may contain a multi-qubit gate
+        whose qubits span more than one QPU (all gates must be local).
         """
         circ = self._chain(6)
         mem  = [0, 0, 0, 1, 1, 1]
-        subs, _, _ = build_telegate_subcircuits(circ, mem)
+        subs, _, _, _ = build_telegate_subcircuits(circ, mem)
 
         for lbl, sc in subs.items():
             n_sc = sc.num_qubits
             for instr in sc.data:
-                if len(instr.qubits) == 2:
-                    q0 = sc.find_bit(instr.qubits[0]).index
-                    q1 = sc.find_bit(instr.qubits[1]).index
-                    # Both indices must be valid within the sub-circuit
-                    self.assertLess(q0, n_sc,
-                        f"Sub-circuit {lbl}: invalid qubit index {q0}")
-                    self.assertLess(q1, n_sc,
-                        f"Sub-circuit {lbl}: invalid qubit index {q1}")
+                if len(instr.qubits) >= 2:
+                    for q in instr.qubits:
+                        qi = sc.find_bit(q).index
+                        self.assertLess(qi, n_sc,
+                            f"Sub-circuit {lbl}: invalid qubit index {qi}")
 
     def test_conservation_local_plus_telegate_equals_original(self):
         """
-        local_2Q + telegate_cost must equal the original 2Q gate count.
+        local_2Q + telegate_cost must equal the original 2Q gate count
+        (for a circuit with no 3Q gates).
         No gate may be double-counted or silently dropped.
         """
         circ = self._chain(6)
         mem  = [0, 0, 0, 1, 1, 1]
-        subs, tg_cost, _ = build_telegate_subcircuits(circ, mem)
+        subs, tg_cost, _, _ = build_telegate_subcircuits(circ, mem)
         local_2q = sum(count_2q(sc) for sc in subs.values())
         orig_2q  = count_2q(circ)
         self.assertEqual(
@@ -935,10 +1073,10 @@ class TestTelegatePartitioning(unittest.TestCase):
         )
 
     def test_telegate_cost_matches_cut_count(self):
-        """Telegate cost must equal the number of cross-partition 2Q gates."""
+        """Telegate cost must equal the number of cross-partition multi-qubit gates."""
         circ = self._chain(6)
-        mem  = [0, 0, 0, 1, 1, 1]  # cut is at edge (2, 3)
-        _, tg_cost, _ = build_telegate_subcircuits(circ, mem)
+        mem  = [0, 0, 0, 1, 1, 1]   # cut is at edge (2, 3)
+        _, tg_cost, _, _ = build_telegate_subcircuits(circ, mem)
         expected = self._count_cross_cuts(circ, mem)
         self.assertEqual(tg_cost, expected,
             f"Telegate cost {tg_cost} ≠ cross-partition cut count {expected}")
@@ -946,40 +1084,90 @@ class TestTelegatePartitioning(unittest.TestCase):
     def test_telegate_cost_bell_pair_cross_partition(self):
         """Bell pair with one qubit per QPU → exactly 1 telegate."""
         circ = self._bell()
-        _, tg, _ = build_telegate_subcircuits(circ, [0, 1])
+        _, tg, _, _ = build_telegate_subcircuits(circ, [0, 1])
         self.assertEqual(tg, 1)
 
     def test_telegate_cost_zero_same_partition(self):
         """All qubits on one QPU → zero telegates."""
         circ = self._ghz(4)
-        _, tg, _ = build_telegate_subcircuits(circ, [0, 0, 0, 0])
+        _, tg, _, _ = build_telegate_subcircuits(circ, [0, 0, 0, 0])
         self.assertEqual(tg, 0)
+
+    def test_3q_telegate_counting(self):
+        """
+        A Toffoli gate (CCX) spanning two partitions must be counted as
+        both a general telegate AND a 3-qubit telegate.
+        """
+        qc = QuantumCircuit(3)
+        qc.ccx(0, 1, 2)
+        # Qubits 0,1 in partition 0; qubit 2 in partition 1 → cross-partition
+        _, tg, tg3, _ = build_telegate_subcircuits(qc, [0, 0, 1])
+        self.assertEqual(tg,  1, "Toffoli cross-partition should count as 1 telegate")
+        self.assertEqual(tg3, 1, "Toffoli cross-partition should count as 1 3Q telegate")
+
+    def test_3q_local_gate_not_telegate(self):
+        """A Toffoli gate with all qubits on the same QPU must NOT be a telegate."""
+        qc = QuantumCircuit(4)
+        qc.ccx(0, 1, 2)
+        qc.cx(2, 3)
+        _, tg, tg3, _ = build_telegate_subcircuits(qc, [0, 0, 0, 0])
+        self.assertEqual(tg,  0, "All-local circuit should have zero telegates")
+        self.assertEqual(tg3, 0, "All-local CCX should not count as 3Q telegate")
 
     def test_telegate_details_contain_correct_partitions(self):
         """
-        Each entry in telegate_details must name two *distinct* partition labels
-        and must actually correspond to a real cross-partition gate in the circuit.
+        Each entry in telegate_details must name ≥ 2 distinct partition labels
+        and must correspond to a real cross-partition gate.
         """
         circ = self._chain(4)
         mem  = [0, 0, 1, 1]
-        _, _, details = build_telegate_subcircuits(circ, mem)
+        _, _, _, details = build_telegate_subcircuits(circ, mem)
 
         valid_labels = set(PARTITION_LABELS[:2])   # 'A', 'B'
-        for gate_name, lbl_a, lbl_b in details:
-            self.assertNotEqual(lbl_a, lbl_b,
-                f"Telegate detail has same label for both sides: ({lbl_a}, {lbl_b})")
-            self.assertIn(lbl_a, valid_labels)
-            self.assertIn(lbl_b, valid_labels)
+        for gate_name, lbls in details:
+            self.assertGreaterEqual(len(lbls), 2,
+                f"Telegate detail has fewer than 2 labels: {lbls}")
+            for lbl in lbls:
+                self.assertIn(lbl, valid_labels)
+            self.assertEqual(len(set(lbls)), len(lbls),
+                f"Duplicate labels in telegate detail: {lbls}")
+
+    # ── 3-qubit gate counting ─────────────────────────────────────────────────
+
+    def test_count_3q_basic(self):
+        """count_3q must correctly count CCX gates."""
+        qc = QuantumCircuit(4)
+        qc.ccx(0, 1, 2)
+        qc.ccx(1, 2, 3)
+        qc.cx(0, 1)
+        self.assertEqual(count_3q(qc), 2, "Should count 2 CCX gates")
+
+    def test_count_3q_zero_for_no_3q(self):
+        """count_3q must return 0 for circuits with only 1Q and 2Q gates."""
+        qc = QuantumCircuit(4)
+        qc.h(0); qc.cx(0, 1); qc.cx(1, 2)
+        self.assertEqual(count_3q(qc), 0)
+
+    def test_toffoli_chain_hyperedges(self):
+        """Toffoli chain must produce size-3 hyperedges (not pairwise decomposed)."""
+        circ = self._toffoli_chain(6)
+        edges, _ = build_hyperedges(circ)
+        size3 = [e for e in edges if len(e) == 3]
+        self.assertGreater(len(size3), 0,
+            "Toffoli gates should produce 3-vertex hyperedges")
 
     # ── Strategy results ──────────────────────────────────────────────────────
 
     def _assert_valid_result(self, r: dict, k: int, label: str) -> None:
         """Common structural checks on a strategy result dict."""
-        self.assertIn("telegate_cost",            r, f"{label}: missing telegate_cost")
-        self.assertIn("n_partitions",             r, f"{label}: missing n_partitions")
-        self.assertIn("partition_balance",        r, f"{label}: missing partition_balance")
-        self.assertIn("avg_2q_per_partition",     r, f"{label}: missing avg_2q_per_partition")
-        self.assertGreaterEqual(r["telegate_cost"], 0, f"{label}: negative telegate_cost")
+        for key in ("telegate_cost", "n_partitions", "partition_balance",
+                    "avg_2q_per_partition", "cross_partition_3q",
+                    "avg_3q_per_partition"):
+            self.assertIn(key, r, f"{label}: missing {key}")
+        self.assertGreaterEqual(r["telegate_cost"], 0,
+            f"{label}: negative telegate_cost")
+        self.assertGreaterEqual(r["cross_partition_3q"], 0,
+            f"{label}: negative cross_partition_3q")
         self.assertEqual(r["n_partitions"], k,
             f"{label}: expected {k} partitions, got {r['n_partitions']}")
         self.assertGreaterEqual(r["partition_balance"], 0.0,
@@ -1008,23 +1196,19 @@ class TestTelegatePartitioning(unittest.TestCase):
         direct build_telegate_subcircuits call with no optimise() step.
         """
         circ = self._chain(6)
-        mem  = metis_partition(circ, 2)
-        subs_raw, tg_raw, _ = build_telegate_subcircuits(circ, mem)
+        mem  = kahypar_partition(circ, 2)
+        subs_raw, tg_raw, _, _ = build_telegate_subcircuits(circ, mem)
         r = analyse_nonopt(circ, 2)
-        # telegate cost from nonopt should match a plain partition
         self.assertEqual(r["telegate_cost"], tg_raw,
             "nonopt telegate_cost does not match raw partition result")
-        # avg 2Q should equal the unoptimised sub-circuit average
         raw_avg_2q = sum(count_2q(sc) for sc in subs_raw.values()) / 2
         self.assertAlmostEqual(r["avg_2q_per_partition"], raw_avg_2q, places=3,
             msg="nonopt avg_2q_per_partition should equal unoptimised partition average")
 
     def test_global_and_hybrid_same_telegate_cost(self):
         """
-        Global and Hybrid both optimise then partition with the same METIS step,
-        so their telegate costs must be identical for the same (circuit, k).
-        Hybrid additionally re-optimises sub-circuits but cannot change the
-        already-decided partition (and thus the ebit cost).
+        Global and Hybrid both optimise then partition with the same KaHyPar
+        step, so their telegate costs must be identical for the same (circuit, k).
         """
         circ = self._chain(8)
         r_g  = analyse_global(circ, 3)
@@ -1037,8 +1221,6 @@ class TestTelegatePartitioning(unittest.TestCase):
     def test_all_methods_partition_balance_reasonable(self):
         """
         Balance metric should be ≤ 1.0 for a balanced 8-qubit chain into 2.
-        A value of 0 means perfect equality; 1.0 means one partition is
-        twice the size of the other (still acceptable).
         """
         circ = self._chain(8)
         for fn, name in [
@@ -1081,12 +1263,13 @@ class TestTelegatePartitioning(unittest.TestCase):
                 f"{name}: negative avg_2q_per_partition")
             self.assertGreaterEqual(r["avg_1q_per_partition"], 0,
                 f"{name}: negative avg_1q_per_partition")
+            self.assertGreaterEqual(r["avg_3q_per_partition"], 0,
+                f"{name}: negative avg_3q_per_partition")
 
     def test_hybrid_local_gates_le_global(self):
         """
         Because Hybrid applies an extra optimisation pass on each sub-circuit,
         its total local 2Q gate count should be ≤ Global's.
-        (Telegate cost is the same; only local gate counts can differ.)
         """
         circ = self._chain(8)
         r_g  = analyse_global(circ, 3)
@@ -1101,9 +1284,9 @@ class TestTelegatePartitioning(unittest.TestCase):
 
     def test_conservation_all_strategies(self):
         """
-        For every strategy: local_2Q + telegate = (some fixed value ≤ orig_2Q).
-        After optimisation gate count may drop, but the partition must still be
-        conservative (no gates invented).
+        For every strategy: local_2Q + telegate ≤ orig_2Q.
+        After optimisation gate count may drop, but the partition must still
+        be conservative (no gates invented).
         """
         circ    = self._chain(6)
         orig_2q = count_2q(circ)
@@ -1114,14 +1297,29 @@ class TestTelegatePartitioning(unittest.TestCase):
             (analyse_hybrid,  "hybrid"),
             (analyse_nonopt,  "nonopt"),
         ]:
-            r         = fn(circ, 2)
-            local_2q  = sum(r["per_partition_2q"].values())
-            tg        = r["telegate_cost"]
+            r        = fn(circ, 2)
+            local_2q = sum(r["per_partition_2q"].values())
+            tg       = r["telegate_cost"]
             self.assertLessEqual(
                 local_2q + tg, orig_2q,
                 f"{name}: local_2q={local_2q} + telegate={tg} > orig={orig_2q} "
                 "(optimiser may reduce gates but should never add new 2Q gates)"
             )
+
+    def test_3q_conservation_nonopt(self):
+        """
+        For NONOPT on a Toffoli chain: local_3Q + cross_partition_3Q must
+        equal the original 3Q gate count (no 3Q gates invented or dropped).
+        """
+        circ    = self._toffoli_chain(6)
+        orig_3q = count_3q(circ)
+        r       = analyse_nonopt(circ, 2)
+        local_3q = sum(r["per_partition_3q"].values())
+        cp_3q    = r["cross_partition_3q"]
+        self.assertEqual(
+            local_3q + cp_3q, orig_3q,
+            f"3Q conservation failed: local={local_3q} + cross={cp_3q} ≠ orig={orig_3q}"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1130,7 +1328,6 @@ class TestTelegatePartitioning(unittest.TestCase):
 
 if __name__ == "__main__":
     if "--test" in sys.argv or "-t" in sys.argv:
-        # Strip our custom flags so unittest doesn't choke on them
         sys.argv = [sys.argv[0]] + [
             a for a in sys.argv[1:] if a not in ("--test", "-t")
         ]
