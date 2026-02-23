@@ -155,7 +155,7 @@ using existing partitioning and optimisation strategies.
 We use the non-optimised MQT Bench benchmark suite \cite{quetschlich2023mqt} algorithms, 
 implemented with Qiskit. 
 The benchmarking suite includes the implementation of key quantum algorithms as well as random circuits accross 2-130 qubits. 
-We believe X %TODO: Say how many circuits were tested 
+We believe the X %TODO: Say how many circuits were tested 
 circuits tested represent a substantial body of work representating quantum circuits. %TODO: reword this
 
 \subsection{Optimisation and Distribution Techniques}
@@ -198,6 +198,16 @@ We measured three primary metrics:
 \section{Results} \label{sec:results}
 
 \subsection{Computational optimisation}
+% X = Y means X is equal
+% X =< Y means X is very slight worst by equal
+% X < Y means X is worst
+% X <= Y means X is worst but gets close to Y at scale
+% X << Y means X is a lot worse
+
+1Q: non opt =< global << local = hybrid
+2Q: non opt < hybrid =< global < local 
+3Q: non opt =< global <= local =< hybrid
+Depth: non opt =< global < local = hybrid
 
 \begin{onecolumn} %TODO: change captions - make them brief but like not 2 words
     
@@ -258,6 +268,8 @@ We measured three primary metrics:
 
 \subsection{Communication cost reductions}
 
+non opt = local < global = hybrid
+
 \begin{figure}
         \centering
         \begin{subfigure}{0.45\textwidth}
@@ -277,6 +289,10 @@ We measured three primary metrics:
 
 
 \subsection{Time spent per method}
+
+non opt the shortest obviously - no partitioning
+local much shorter 
+hybrid the worst which makes sense but mean is actually sim to global, median is double tho 
 
 \begin{table}
     \centering
@@ -301,11 +317,27 @@ We measured three primary metrics:
 
 \subsection{Time spent per method}
 
+\section{Conclusions and future work}
+% We found
+% if priority X do Y 
+% if A do B
+local least time
+hybrid covers all basis but takes the highest time 
+global best for coms 
+local best for coms
+
+%what to do when 
+so if we prioritize time and or comp workload local makes more sense 
+if coms is the bottleneck global 
+hybrid covers more basis but actually doesn't make that much of a crazy difference and it takes more time which is big time cost for a compiler 
 
 % IDEAS FUTURE WORK
-% other optimizers
-% more - namely larger -  tested circuits
-% more partitioners: some that can do more than just fully interconnected balanced partitions
+other optimizers: vaster exploration 
+more - namely larger -  tested circuits
+more partitioners: some that can do more than just fully interconnected balanced partitions
+
+\FloatBarrier
+
 \section*{Acknowledgment}
 This research was supported by the EPSRC UK Quantum Technologies Programme under grant EP/T001062/1 and VeriQloud.
 

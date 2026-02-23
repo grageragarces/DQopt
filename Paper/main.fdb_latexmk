@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex main"] 1771772186.38828 "main.aux" "main.bbl" "main" 1771772187.47564 0
+["bibtex main"] 1771878400.6458 "main.aux" "main.bbl" "main" 1771878804.29042 0
   "./references.bib" 1771523178.31749 4014 fa3304424a7fe71e4043f0559a37491a ""
   "/usr/local/texlive/2025/texmf-dist/bibtex/bst/ieeetran/IEEEtranS.bst" 1440712899 61730 614a61a3af01043d45925bdf2bd38471 ""
-  "main.aux" 1771772187.26446 6501 6dfe2cf5781ac606be8126e706cb67ef "pdflatex"
+  "main.aux" 1771878803.98236 6617 bfd11807bfcff50f75feae213a6424b9 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1771772186.48269 "/Users/mariagragera/Desktop/Pre-processing-distribution-experiment/Paper/main.tex" "main.pdf" "main" 1771772187.47574 0
+["pdflatex"] 1771878802.78701 "/Users/mariagragera/Desktop/Pre-processing-distribution-experiment/Paper/main.tex" "main.pdf" "main" 1771878804.29059 0
   "../figures/fig1_avg_2q.svg" 1771772019.91693 70276 a5e4016b47df3d58483733e7bfdf69bd ""
   "../figures/fig1_avg_2q_all.svg" 1771772020.0522 114127 7fa7117f4ce0135bdf487d24abd98d45 ""
   "../figures/fig1b_avg_1q.svg" 1771772020.16672 69961 7fb17cf3409aca34ef0ab7ac953324f6 ""
@@ -18,7 +18,7 @@
   "../figures/fig1d_avg_3q_all.svg" 1771772020.67714 114070 9342dc6862ce31c1ac9d8fa9de90825c ""
   "../figures/fig2_comm_cost.svg" 1771772020.72877 69089 72ee312ad2966a59e1542cb5902ef6f7 ""
   "../figures/fig2_comm_cost_all.svg" 1771772020.84791 112530 93d6164e58dd0f1d320d9d23f49373ac ""
-  "/Users/mariagragera/Desktop/Pre-processing-distribution-experiment/Paper/main.tex" 1771772186.31699 16656 2870394fd6519527a1329782badb748f ""
+  "/Users/mariagragera/Desktop/Pre-processing-distribution-experiment/Paper/main.tex" 1771878802.67003 17699 5e69eb52776f6eda462725ca28a2ddf8 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/local/texlive/2025/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/adobe/times/ptmb7t.tfm" 1136768653 2172 fd0c924230362ff848a33632ed45dc23 ""
@@ -231,9 +231,9 @@
   "/usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1747305919 3345729 ae3230d92ab0e1d37ba0d9c9d7e0b363 ""
   "/usr/local/texlive/2025/texmf.cnf" 1741450484 577 418a7058ec8e006d8704f60ecd22c938 ""
   "Techniques.png" 1771523178.2988 114037 219740ae21e29c2f1e035b5d85993b35 ""
-  "main.aux" 1771772187.26446 6501 6dfe2cf5781ac606be8126e706cb67ef "pdflatex"
-  "main.bbl" 1771772186.47778 2014 6903d624d92ee0f9b1d2a5b5860b0899 "bibtex main"
-  "main.tex" 1771772186.31699 16656 2870394fd6519527a1329782badb748f ""
+  "main.aux" 1771878803.98236 6617 bfd11807bfcff50f75feae213a6424b9 "pdflatex"
+  "main.bbl" 1771878400.7929 2014 6903d624d92ee0f9b1d2a5b5860b0899 "bibtex main"
+  "main.tex" 1771878802.67003 17699 5e69eb52776f6eda462725ca28a2ddf8 ""
   "svg-inkscape/fig1_avg_2q_all_svg-tex.pdf" 1771772055.32771 67480 99379a0088d461443bd05e36a2899d69 ""
   "svg-inkscape/fig1_avg_2q_all_svg-tex.pdf_tex" 1771772055.32842 2099 ab56273bf6e3fca0b48dad34feba1033 ""
   "svg-inkscape/fig1_avg_2q_svg-tex.pdf" 1771772054.7652 52031 dc43e47fef1b22b0d35d0ce2746db1b6 ""

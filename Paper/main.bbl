@@ -7,8 +7,7 @@
 \providecommand{\BIBentrySTDinterwordspacing}{\spaceskip=0pt\relax}
 \providecommand{\BIBentryALTinterwordstretchfactor}{4}
 \providecommand{\BIBentryALTinterwordspacing}{\spaceskip=\fontdimen2\font plus
-\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
-  \fontdimen4\font\relax}
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus \fontdimen4\font\relax}
 \providecommand{\BIBforeignlanguage}[2]{{%
 \expandafter\ifx\csname l@#1\endcsname\relax
 \typeout{** WARNING: IEEEtranS.bst: No hyphenation pattern has been}%
@@ -22,28 +21,18 @@
 \BIBdecl
 
 \bibitem{davis2020towards}
-M.~G. Davis, E.~Smith, A.~Tudor, K.~Sen, I.~Siddiqi, and C.~Iancu, ``Towards
-  optimal topology aware quantum circuit synthesis,'' in \emph{2020 IEEE
-  International Conference on Quantum Computing and Engineering (QCE)}.\hskip
-  1em plus 0.5em minus 0.4em\relax IEEE, 2020, pp. 223--234.
+M.~G. Davis, E.~Smith, A.~Tudor, K.~Sen, I.~Siddiqi, and C.~Iancu, ``Towards optimal topology aware quantum circuit synthesis,'' in \emph{2020 IEEE International Conference on Quantum Computing and Engineering (QCE)}.\hskip 1em plus 0.5em minus 0.4em\relax IEEE, 2020, pp. 223--234.
 
 \bibitem{lau2025lazy}
-M.-T. Lau, H.-C. Yang, H.-Y. Chen, and C.-Y.~R. Huang, ``A lazy resynthesis
-  approach for simultaneous t gate and two-qubit gate optimization of quantum
-  circuits,'' \emph{arXiv preprint arXiv:2508.04092}, 2025.
+M.-T. Lau, H.-C. Yang, H.-Y. Chen, and C.-Y.~R. Huang, ``A lazy resynthesis approach for simultaneous t gate and two-qubit gate optimization of quantum circuits,'' \emph{arXiv preprint arXiv:2508.04092}, 2025.
 
 \bibitem{nam2018automated}
-Y.~Nam, N.~J. Ross, Y.~Su, A.~M. Childs, and D.~Maslov, ``Automated
-  optimization of large quantum circuits with continuous parameters,''
-  \emph{npj Quantum Information}, vol.~4, no.~1, p.~23, 2018.
+Y.~Nam, N.~J. Ross, Y.~Su, A.~M. Childs, and D.~Maslov, ``Automated optimization of large quantum circuits with continuous parameters,'' \emph{npj Quantum Information}, vol.~4, no.~1, p.~23, 2018.
 
 \bibitem{quetschlich2023mqt}
-N.~Quetschlich, L.~Burgholzer, and R.~Wille, ``Mqt bench: Benchmarking software
-  and design automation tools for quantum computing,'' \emph{Quantum}, vol.~7,
-  p. 1062, 2023.
+N.~Quetschlich, L.~Burgholzer, and R.~Wille, ``Mqt bench: Benchmarking software and design automation tools for quantum computing,'' \emph{Quantum}, vol.~7, p. 1062, 2023.
 
 \bibitem{voichick2023cognac}
-F.~Voichick, L.~Lampropoulos, and R.~Rand, ``Cognac: Circuit optimization via
-  gradients and noise-aware compilation,'' 2023, preprint.
+F.~Voichick, L.~Lampropoulos, and R.~Rand, ``Cognac: Circuit optimization via gradients and noise-aware compilation,'' 2023, preprint.
 
 \end{thebibliography}
