@@ -1,6 +1,6 @@
 %TODO: make pre- and post- into global local 
 
-\documentclass[conference]{IEEEtran}
+\documentclass[10pt,conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
@@ -89,8 +89,8 @@ have been explored in the literature.
 In both works, circuit rewriting is performed prior to partitioning, 
 thereby optimising the monolithic circuit before distribution.
 In contrast, post-partitioning or “local” optimisation 
-(applied independently within distributed subcircuits) 
-has received comparatively little systematic study.
+(applied independently to distributed subcircuits) 
+has received no systematic study.
 
 In this work, we explicitly compare these two paradigms, as well as a hybrid strategy that applies both pre- and post-partitioning optimisation, 
 to understand how the placement of optimisation relative to partitioning 
@@ -184,15 +184,15 @@ The tested encodings include:
 \item \textit{Only Distribution (Baseline):} The circuit is partitioned and distributed without any optimisation. This isolates the effects of distribution alone and demonstrates the necessity of optimisation in the distributed setting.
 \end{itemize}
 
-The pipeline of local and global optimization is illustrated in Figure \ref{fig_tech}.
+% Figure \ref{fig_tech} illustrates local and global optimization encoding.
 
-\begin{figure}[htbp!]
-    \centering
-    \includegraphics[width=0.5\textwidth]{Techniques.png}
-% \caption{Compilation pipeline comparison for pre-partitioning and post-partitioning optimisation techniques. Pre-partitioning optimisation (right) applies global optimisation before circuit partitioning, preserving circuit-wide patterns and redundancies. Post-partitioning optimisation (left) partitions the circuit first, then independently optimizes each subcircuit, enabling targeted local optimisations that account for the specific structure of distributed execution.}
-\caption{Compilation pipeline comparison. Global encoding (right) optimizes globally before partitioning; Local encoding (left) partitions first then optimizes each subcircuit locally.}
-\label{fig_tech}
-\end{figure}
+% \begin{figure}[htbp!]
+%     \centering
+%     \includegraphics[width=0.4\textwidth]{Techniques.png}
+% % \caption{Compilation pipeline comparison for pre-partitioning and post-partitioning optimisation techniques. Pre-partitioning optimisation (right) applies global optimisation before circuit partitioning, preserving circuit-wide patterns and redundancies. Post-partitioning optimisation (left) partitions the circuit first, then independently optimizes each subcircuit, enabling targeted local optimisations that account for the specific structure of distributed execution.}
+% \caption{Compilation pipeline comparison. Global encoding (right) optimizes globally before partitioning; Local encoding (left) partitions first then optimizes each subcircuit locally.}
+% \label{fig_tech}
+% \end{figure}
 
 \subsection{Experimental Setup} %yesNOTE THE TOP SETUPS EXPLORED 
 
@@ -346,6 +346,7 @@ The reduction becomes more pronounced asymptotically, indicating that optimisati
     Global and hybrid encodings reduce communication overhead equally as circuit size increases.
     }
         \label{fig:comm}
+        \vspace{-0.5cm}
 \end{figure}
 
 
@@ -365,23 +366,24 @@ with hybrid encodings costing almost double the time of global when looking at m
 \begin{table}
     \centering
     \scriptsize
-    \begin{tabular}{c|c|c|c}
+    \begin{tabular}{c|c|c}
     Encoding & Mean time & Median time \\ %& Standard Deviation time \\
     \midrule
     Local & 0.124146 & 0.0482 \\ %& 0.869361 \\
-    Global & 0.308103 & 0.04835 \\ %& 1.178517 \\
-    Hybrid & 0.39163 & 0.0833 \\ %& 1.719969 \\
+    Global & 0.208103 & 0.04835 \\ %& 1.178517 \\
+    Hybrid & 0.29163 & 0.0833 \\ %& 1.719969 \\
     No optimization & 0.04221 & 0.0108 \\ %& 0.082127 \\
     \end{tabular}
     \caption{Compilation time per optimisation strategy (seconds).
     Hybrid encoding exhibits the highest variance and median runtime, while local encoding remains comparatively efficient.}
     \label{tab:comp_time}
+    \vspace{-0.5cm}
 \end{table}
 
 \section{Discussion}
 \label{sec:disc}
 
-Our results reveal a structural trade-off between computational optimisation, communication reduction, and compilation time.
+Our results reveal a trade-off between computational optimisation, communication reduction, and compilation time.
 
 Local encoding consistently minimises gate counts and circuit depth while maintaining low compilation overhead.
 % It provides the strongest overall efficiency when computational workload or compiler latency is the primary constraint.
@@ -392,10 +394,10 @@ Exact quantum circuit optimisation is computationally intractable in general,
 %TODO: CHECK 2 citations bellow
 with circuit equivalence and redundancy detection problems known to be QMA-complete \cite{janzing2005non}, 
 and routing and synthesis tasks NP-hard even in restricted settings \cite{sivarajah2021t}.
-As circuit size increases and partitions are introduced, optimisation opportunities become diluted, reducing the effectiveness of purely global transformations.
+As circuit size increases and partitions are introduced, optimisation opportunities become diluted, reducing the effectiveness of global transformations.
 
 In contrast, global and hybrid encodings reduce inter-QPU communication at larger circuit scales, 
-whereas local encoding offers no communication improvement over the baseline.
+whereas local encoding offers no improvement over the non-optimised baseline.
 This is expected, as local optimisation is applied after partitioning and therefore does not fundamentally alter the cut structure.
 The communication advantage of global and hybrid strategies becomes increasingly pronounced as circuit size grows. 
 %, indicating that optimisation before or across partition boundaries can indirectly reshape interaction structure.
@@ -410,15 +412,12 @@ Local optimisation favours computational efficiency and compiler speed, whereas 
 Hybrid encoding are the best of both worlds but come with high compilation costs.
 The appropriate optimisation strategy therefore depends on whether the dominant bottleneck lies in computation, communication, or compilation latency.
 
-Future work aims to evaluate additional optimisers, 
-explore a larger circuit benchmark suite, 
+Future work aims to evaluate additional optimisers, a larger circuit benchmark suite, 
 and explore how distrbution-aware partitioning strategies \cite{cuomo2023optimized,mengoni2025efficient} 
 might affect these findings.
 
-\FloatBarrier
-
 \section*{Acknowledgments}
-This research was supported by the EPSRC UK Quantum Technologies Programme under grant EP/T001062/1 and VeriQloud.
+This research was supported by the EPSRC UK Quantum Technologies Programme grant EP/T001062/1 and VeriQloud.
 
 \bibliographystyle{IEEEtranS}
 \bibliography{references}

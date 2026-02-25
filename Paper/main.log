@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.15)  25 FEB 2026 18:12
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.15)  25 FEB 2026 18:37
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -739,23 +739,12 @@ Underfull \hbox (badness 1810) in paragraph at lines 70--72
 
 ]
 
-<Techniques.png, id=13, 566.115pt x 423.5825pt>
-File: Techniques.png Graphic file (type png)
-<use Techniques.png>
-Package pdftex.def Info: Techniques.png  used on input line 191.
-(pdftex.def)             Requested size: 258.0pt x 193.04704pt.
-
-Overfull \hbox (6.0pt too wide) in paragraph at lines 191--193
- [][] 
- []
-
 
 
 [2]
-
 Package svg Info: Last page of `./svg-inkscape/fig1c_avg_depth_svg-tex.pdf' is 1 on input line 267.
-(./svg-inkscape/fig1c_avg_depth_svg-tex.pdf_tex
-<./svg-inkscape/fig1c_avg_depth_svg-tex.pdf, id=20, page=1, 494.60094pt x 329.34009pt>
+ (./svg-inkscape/fig1c_avg_depth_svg-tex.pdf_tex
+<./svg-inkscape/fig1c_avg_depth_svg-tex.pdf, id=18, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1c_avg_depth_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1c_avg_depth_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1c_avg_depth_svg-tex.pdf , page1 used on input line 56.
@@ -763,7 +752,7 @@ Package pdftex.def Info: ./svg-inkscape/fig1c_avg_depth_svg-tex.pdf , page1 used
 )
 Package svg Info: Last page of `./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf' is 1 on input line 273.
  (./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf_tex
-<./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf, id=22, page=1, 494.60094pt x 329.34009pt>
+<./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf, id=20, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf , page1 used on input line 56.
@@ -771,7 +760,7 @@ Package pdftex.def Info: ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf , page1 
 )
 Package svg Info: Last page of `./svg-inkscape/fig1d_avg_3q_svg-tex.pdf' is 1 on input line 279.
  (./svg-inkscape/fig1d_avg_3q_svg-tex.pdf_tex
-<./svg-inkscape/fig1d_avg_3q_svg-tex.pdf, id=24, page=1, 462.66914pt x 329.34009pt>
+<./svg-inkscape/fig1d_avg_3q_svg-tex.pdf, id=22, page=1, 462.66914pt x 329.34009pt>
 File: ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf , page1 used on input line 56.
@@ -779,7 +768,7 @@ Package pdftex.def Info: ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf , page1 used on
 )
 Package svg Info: Last page of `./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf' is 1 on input line 285.
  (./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf_tex
-<./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf, id=26, page=1, 462.66914pt x 329.34009pt>
+<./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf, id=24, page=1, 462.66914pt x 329.34009pt>
 File: ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf , page1 used on input line 56.
@@ -787,7 +776,7 @@ Package pdftex.def Info: ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf , page1 use
 )
 Package svg Info: Last page of `./svg-inkscape/fig1_avg_2q_svg-tex.pdf' is 1 on input line 291.
  (./svg-inkscape/fig1_avg_2q_svg-tex.pdf_tex
-<./svg-inkscape/fig1_avg_2q_svg-tex.pdf, id=28, page=1, 494.60094pt x 329.34009pt>
+<./svg-inkscape/fig1_avg_2q_svg-tex.pdf, id=26, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1_avg_2q_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1_avg_2q_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1_avg_2q_svg-tex.pdf , page1 used on input line 56.
@@ -799,7 +788,7 @@ Underfull \hbox (badness 3623) in paragraph at lines 292--292
 
 Package svg Info: Last page of `./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf' is 1 on input line 297.
 (./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf_tex
-<./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf, id=30, page=1, 494.60094pt x 329.34009pt>
+<./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf, id=28, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf , page1 used on input line 56.
@@ -807,7 +796,7 @@ Package pdftex.def Info: ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf , page1 used
 )
 Package svg Info: Last page of `./svg-inkscape/fig1b_avg_1q_svg-tex.pdf' is 1 on input line 303.
  (./svg-inkscape/fig1b_avg_1q_svg-tex.pdf_tex
-<./svg-inkscape/fig1b_avg_1q_svg-tex.pdf, id=32, page=1, 494.60094pt x 329.34009pt>
+<./svg-inkscape/fig1b_avg_1q_svg-tex.pdf, id=30, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf , page1 used on input line 56.
@@ -815,7 +804,7 @@ Package pdftex.def Info: ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf , page1 used on
 )
 Package svg Info: Last page of `./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf' is 1 on input line 309.
  (./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf_tex
-<./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf, id=34, page=1, 494.60094pt x 329.34009pt>
+<./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf, id=32, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf, page 1>
 Package pdftex.def Info: ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf , page1 used on input line 56.
@@ -825,9 +814,35 @@ Underfull \hbox (badness 1642) in paragraph at lines 310--310
 []\OT1/ptm/m/n/9 (h) |Single-qubit gates in-
  []
 
+Package svg Info: Last page of `./svg-inkscape/fig2_comm_cost_svg-tex.pdf' is 1 on input line 333.
+(./svg-inkscape/fig2_comm_cost_svg-tex.pdf_tex
+<./svg-inkscape/fig2_comm_cost_svg-tex.pdf, id=34, page=1, 510.56683pt x 329.34009pt>
+File: ./svg-inkscape/fig2_comm_cost_svg-tex.pdf Graphic file (type pdf)
+<use ./svg-inkscape/fig2_comm_cost_svg-tex.pdf, page 1>
+Package pdftex.def Info: ./svg-inkscape/fig2_comm_cost_svg-tex.pdf , page1 used on input line 56.
+(pdftex.def)             Requested size: 103.19843pt x 66.56537pt.
+)
+Underfull \hbox (badness 5741) in paragraph at lines 334--334
+[]\OT1/ptm/m/n/9 (a) |Mean com-mu-ni-ca-tion
+ []
+
+Package svg Info: Last page of `./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf' is 1 on input line 339.
+(./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf_tex
+<./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf, id=36, page=1, 510.56683pt x 329.34009pt>
+File: ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf Graphic file (type pdf)
+<use ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf, page 1>
+Package pdftex.def Info: ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf , page1 used on input line 56.
+(pdftex.def)             Requested size: 103.19843pt x 66.56537pt.
+)
+Underfull \hbox (badness 4940) in paragraph at lines 340--340
+[]\OT1/ptm/m/n/9 (b) |Mean com-mu-ni-ca-tion
+ []
 
 
-[3 <./Techniques.png> <./svg-inkscape/fig1c_avg_depth_svg-tex.pdf> <./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf
+
+
+
+[3 <./svg-inkscape/fig1c_avg_depth_svg-tex.pdf> <./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf
 
 pdfTeX warning: pdflatex (file ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
 > <./svg-inkscape/fig1d_avg_3q_svg-tex.pdf
@@ -849,38 +864,8 @@ pdfTeX warning: pdflatex (file ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf): PDF inc
 
 pdfTeX warning: pdflatex (file ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
 >]
-Package svg Info: Last page of `./svg-inkscape/fig2_comm_cost_svg-tex.pdf' is 1 on input line 333.
- (./svg-inkscape/fig2_comm_cost_svg-tex.pdf_tex
-<./svg-inkscape/fig2_comm_cost_svg-tex.pdf, id=193, page=1, 510.56683pt x 329.34009pt>
-File: ./svg-inkscape/fig2_comm_cost_svg-tex.pdf Graphic file (type pdf)
-<use ./svg-inkscape/fig2_comm_cost_svg-tex.pdf, page 1>
-Package pdftex.def Info: ./svg-inkscape/fig2_comm_cost_svg-tex.pdf , page1 used on input line 56.
-(pdftex.def)             Requested size: 103.19843pt x 66.56537pt.
-)
-Underfull \hbox (badness 5741) in paragraph at lines 334--334
-[]\OT1/ptm/m/n/9 (a) |Mean com-mu-ni-ca-tion
- []
-
-Package svg Info: Last page of `./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf' is 1 on input line 339.
-(./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf_tex
-<./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf, id=195, page=1, 510.56683pt x 329.34009pt>
-File: ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf Graphic file (type pdf)
-<use ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf, page 1>
-Package pdftex.def Info: ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf , page1 used on input line 56.
-(pdftex.def)             Requested size: 103.19843pt x 66.56537pt.
-)
-Underfull \hbox (badness 4940) in paragraph at lines 340--340
-[]\OT1/ptm/m/n/9 (b) |Mean com-mu-ni-ca-tion
- []
-
-
 
 (./main.bbl
-
-[4 <./svg-inkscape/fig2_comm_cost_svg-tex.pdf> <./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf
-
-pdfTeX warning: pdflatex (file ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
->]
 Underfull \hbox (badness 10000) in paragraph at lines 51--52
 []\OT1/ptm/m/n/8 IBM Cor-po-ra-tion, ``Set tran-spiler op-ti-miza-tion level,''
  []
@@ -904,11 +889,10 @@ Before submitting the final camera ready copy, remember to:
 
 
 
+[4 <./svg-inkscape/fig2_comm_cost_svg-tex.pdf> <./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf
 
-
-[5
-
-] (./main.aux)
+pdfTeX warning: pdflatex (file ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
+>] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
@@ -919,18 +903,18 @@ LaTeX Warning: There were multiply-defined labels.
 
  ) 
 Here is how much of TeX's memory you used:
- 31536 strings out of 473190
- 775605 string characters out of 5715800
- 1267693 words of memory out of 5000000
- 54251 multiletter control sequences out of 15000+600000
+ 31525 strings out of 473190
+ 775429 string characters out of 5715800
+ 1268723 words of memory out of 5000000
+ 54240 multiletter control sequences out of 15000+600000
  598527 words of font info for 112 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  95i,11n,101p,773b,853s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (5 pages, 529913 bytes).
+Output written on main.pdf (4 pages, 466372 bytes).
 PDF statistics:
- 264 PDF objects out of 1000 (max. 8388607)
- 164 compressed objects within 2 object streams
+ 259 PDF objects out of 1000 (max. 8388607)
+ 161 compressed objects within 2 object streams
  0 named destinations out of 1000 (max. 500000)
- 118 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 113 words of extra memory for PDF output out of 10000 (max. 10000000)
 

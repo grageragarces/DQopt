@@ -12,46 +12,53 @@ Database file #1: references.bib
 -- http://www.michaelshell.org/tex/ieeetran/bibtex/
 -- See the "IEEEtran_bst_HOWTO.pdf" manual for usage information.
 ** Sorting version - not for normal IEEE work.
+Warning--empty year in andres2019automated
+Warning--empty year in jing2025circuit
+Warning--empty journal in mengoni2025efficient
+Warning--empty year in nam2018automated
+Warning--empty booktitle in wu2022autocomm
+Warning--empty year in zilk2025breaking
 
 Done.
 You've used 25 entries,
             4566 wiz_defined-function locations,
-            1051 strings with 13688 characters,
-and the built_in function-call counts, 22755 in all, are:
-= -- 2086
-> -- 857
-< -- 93
-+ -- 416
-- -- 254
-* -- 1286
-:= -- 3466
-add.period$ -- 54
+            1009 strings with 11697 characters,
+and the built_in function-call counts, 13507 in all, are:
+= -- 1221
+> -- 408
+< -- 0
++ -- 187
+- -- 124
+* -- 729
+:= -- 2310
+add.period$ -- 51
 call.type$ -- 25
-change.case$ -- 202
-chr.to.int$ -- 144
-cite$ -- 25
-duplicate$ -- 1487
-empty$ -- 1490
-format.name$ -- 278
-if$ -- 5086
+change.case$ -- 125
+chr.to.int$ -- 0
+cite$ -- 31
+duplicate$ -- 989
+empty$ -- 1088
+format.name$ -- 148
+if$ -- 2904
 int.to.chr$ -- 0
 int.to.str$ -- 25
-missing$ -- 286
+missing$ -- 172
 newline$ -- 98
 num.names$ -- 50
-pop$ -- 806
+pop$ -- 550
 preamble$ -- 1
-purify$ -- 175
+purify$ -- 99
 quote$ -- 2
-skip$ -- 1629
+skip$ -- 950
 stack$ -- 0
-substring$ -- 603
-swap$ -- 1123
-text.length$ -- 45
+substring$ -- 153
+swap$ -- 489
+text.length$ -- 0
 text.prefix$ -- 0
 top$ -- 6
 type$ -- 273
-warning$ -- 0
-while$ -- 89
+warning$ -- 6
+while$ -- 50
 width$ -- 27
-write$ -- 268
+write$ -- 216
+(There were 6 warnings)
