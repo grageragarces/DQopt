@@ -5,19 +5,19 @@ Reads results_telegate.csv (from main.py) and writes SVG figures into ./figures/
 
 Figures produced
 ────────────────
-2Q gates (avg per partition) vs circuit size:
+2Q gates (avg ) vs circuit size:
   fig1_avg_2q.svg                — local + global
   fig1_avg_2q_hybrid.svg         — local + global + hybrid
   fig1_avg_2q_all.svg            — local + global + hybrid + nonopt
   fig1_avg_2q_with_orig.svg      — local + global + non-optimised baseline (dashed)
 
-1Q gates (avg per partition) vs circuit size:
+1Q gates (avg ) vs circuit size:
   fig1b_avg_1q.svg               — local + global
   fig1b_avg_1q_hybrid.svg        — local + global + hybrid
   fig1b_avg_1q_all.svg           — local + global + hybrid + nonopt
   fig1b_avg_1q_with_orig.svg     — local + global + non-optimised baseline (dashed)
 
-Circuit depth (avg per partition) vs circuit size:
+Circuit depth (avg ) vs circuit size:
   fig1c_avg_depth.svg            — local + global
   fig1c_avg_depth_hybrid.svg     — local + global + hybrid
   fig1c_avg_depth_all.svg        — local + global + hybrid + nonopt
@@ -28,7 +28,7 @@ Communication cost vs circuit size:
   fig2_comm_cost_hybrid.svg      — local + global + hybrid
   fig2_comm_cost_all.svg         — local + global + hybrid + nonopt
 
-Gate-reduction vs communication cost (scatter):
+Gate-reduction vs Com. cost (scatter):
   fig3_gate_reduction_vs_comm.svg        — local + global
   fig3_gate_reduction_vs_comm_hybrid.svg — local + global + hybrid
   fig3_gate_reduction_vs_comm_all.svg    — local + global + hybrid + nonopt
@@ -81,9 +81,9 @@ NONOPT_COL  = "#009E73"   # bluish-green  (partition-only baseline)
 ORIG_COL    = "#999999"   # grey          (legacy full-circuit reference, kept for compatibility)
 GRID_ALPHA  = 0.22
 # FONT_TITLE  = 13
-FONT_LABEL  = 11
-FONT_TICK   = 9
-FIG_DPI     = 150
+FONT_LABEL  = 30
+FONT_TICK   = 25
+FIG_DPI     = 200
 
 # method → (colour, marker, display label)
 METHOD_STYLE: dict[str, tuple] = {
@@ -151,8 +151,9 @@ def _style_ax(ax, xlabel="", ylabel="", ) -> None: # title="") -> None:
     ax.set_ylabel(ylabel, fontsize=FONT_LABEL)
     # ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold")
     ax.tick_params(labelsize=FONT_TICK)
-    ax.grid(True, alpha=GRID_ALPHA, linewidth=0.6)
+    # ax.grid(True, alpha=GRID_ALPHA, linewidth=0.6)
     ax.spines[["top", "right"]].set_visible(False)
+    ax.set_facecolor("none")
 
 
 def _method_legend(methods: list[str]) -> list[Line2D]:
@@ -209,7 +210,7 @@ def _avg_vs_size(
         ylabel=y_label,
         # title=title,
     )
-    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=_method_legend(methods), fontsize=FONT_LABEL, frameon=False)
     # fig.tight_layout()
     _save(fig, filename, out_dir)
 
@@ -277,22 +278,22 @@ def _avg_vs_size_with_nonopt(
         Line2D([0], [0], color=nonopt_col, linestyle="--", linewidth=1.8,
                marker=nonopt_marker, markersize=5, label=f"{nonopt_lbl} (baseline)")
     )
-    ax.legend(handles=handles, fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=handles, fontsize=FONT_LABEL, frameon=False)
     # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 1 — Avg 2Q gates per partition  (no original reference)
+#  FIG 1 —  2Q gates   (no original reference)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     base = dict(
         df=df, out_dir=out_dir,
         y_col="avg_2q_gates_per_partition",
-        y_label="Avg 2Q gates per partition",
-        # title="Avg 2Q Gates per Partition vs Circuit Size\n"
+        y_label=" 2Q gates ",
+        # title=" 2Q Gates per Partition vs Circuit Size\n"
         #       "(averaged across all QPU counts & algorithms)",
     )
     _avg_vs_size(**base, methods=["local", "global"],
@@ -304,15 +305,15 @@ def fig1(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 1b — Avg 1Q gates per partition
+#  FIG 1b —  1Q gates 
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     base = dict(
         df=df, out_dir=out_dir,
         y_col="avg_1q_gates_per_partition",
-        y_label="Avg 1Q gates per partition",
-        # title="Avg 1Q Gates per Partition vs Circuit Size\n"
+        y_label=" 1Q gates ",
+        # title=" 1Q Gates per Partition vs Circuit Size\n"
         #       "(averaged across all QPU counts & algorithms)",
     )
     _avg_vs_size(**base, methods=["local", "global"],
@@ -324,7 +325,7 @@ def fig1b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 1 (with original) — Avg 2Q gates per partition + original total reference
+#  FIG 1 (with original) —  2Q gates  + original total reference
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
@@ -336,8 +337,8 @@ def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     _avg_vs_size_with_nonopt(
         df=df, out_dir=out_dir,
         y_col="avg_2q_gates_per_partition",
-        y_label="Avg 2Q gates per partition",
-        # title="Avg 2Q Gates per Partition vs Circuit Size — with Baseline\n"
+        y_label=" 2Q gates ",
+        # title=" 2Q Gates per Partition vs Circuit Size — with Baseline\n"
         #       "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1_avg_2q_with_orig.svg",
         methods=["local", "global"],
@@ -345,7 +346,7 @@ def fig1_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 1b (with original) — Avg 1Q gates per partition + original total reference
+#  FIG 1b (with original) —  1Q gates  + original total reference
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1b_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
@@ -355,8 +356,8 @@ def fig1b_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     _avg_vs_size_with_nonopt(
         df=df, out_dir=out_dir,
         y_col="avg_1q_gates_per_partition",
-        y_label="Avg 1Q gates per partition",
-        # title="Avg 1Q Gates per Partition vs Circuit Size — with Baseline\n"
+        y_label=" 1Q gates ",
+        # title=" 1Q Gates per Partition vs Circuit Size — with Baseline\n"
         #       "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1b_avg_1q_with_orig.svg",
         methods=["local", "global"],
@@ -364,15 +365,15 @@ def fig1b_with_orig(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 1c — Avg circuit depth per partition
+#  FIG 1c —  Circuit depth 
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1c(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     base = dict(
         df=df, out_dir=out_dir,
         y_col="avg_depth_per_partition",
-        y_label="Avg circuit depth per partition",
-        # title="Avg Circuit Depth per Partition vs Circuit Size\n"
+        y_label=" Circuit depth ",
+        # title=" Circuit Depth per Partition vs Circuit Size\n"
         #       "(averaged across all QPU counts & algorithms)",
     )
     _avg_vs_size(**base, methods=["local", "global"],
@@ -385,8 +386,8 @@ def fig1c(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     _avg_vs_size_with_nonopt(
         df=df, out_dir=out_dir,
         y_col="avg_depth_per_partition",
-        y_label="Avg circuit depth per partition",
-        # title="Avg Circuit Depth per Partition vs Circuit Size — with Baseline\n"
+        y_label=" Circuit depth ",
+        # title=" Circuit Depth per Partition vs Circuit Size — with Baseline\n"
         #       "(dashed = Non-optimised partition-only; averaged across all QPU counts & algorithms)",
         filename="fig1c_avg_depth_with_orig.svg",
         methods=["local", "global"],
@@ -418,11 +419,11 @@ def _comm_cost_plot(
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
-        ylabel="Avg communication cost",
+        ylabel=" Com. cost",
         # title="Communication Cost vs Circuit Size\n"
         #       "(averaged across all QPU counts & algorithms)",
     )
-    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=_method_legend(methods), fontsize=FONT_LABEL, frameon=False)
     ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
     # fig.tight_layout()
     _save(fig, filename, out_dir)
@@ -435,7 +436,7 @@ def fig2(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 3 — 2Q gate reduction vs communication cost (scatter)
+#  FIG 3 — 2Q gate reduction vs Com. cost (scatter)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _gate_reduction_scatter(
@@ -463,9 +464,9 @@ def _gate_reduction_scatter(
         #       "(one point per circuit × QPU-count × method)",
     )
     ax.set_xlim(left=-0.5)
-    ax.legend(handles=_method_legend(methods) + [
-        Line2D([0],[0], color="grey", linestyle=":", lw=1.2, label="Reduction = cost (ref.)")
-    ], fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=_method_legend(methods) + [
+    #     Line2D([0],[0], color="grey", linestyle=":", lw=1.2, label="Reduction = cost (ref.)")
+    # ], fontsize=FONT_TICK, frameon=False)
     # fig.tight_layout()
     _save(fig, filename, out_dir)
 
@@ -480,12 +481,12 @@ def fig3(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  FIG 1d — Avg 3Q gates per partition
+#  FIG 1d —  3Q gates 
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def fig1d(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     """
-    Average 3-qubit gates per partition vs circuit size.
+    Average 3-qubit gates  vs circuit size.
     Only meaningful when the dataset contains circuits with 3Q gates;
     silently skipped if the column is absent or all-zero.
     """
@@ -497,8 +498,8 @@ def fig1d(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     base = dict(
         df=df, out_dir=out_dir,
         y_col=col,
-        y_label="Avg 3Q gates per partition",
-        # title="Avg 3Q Gates per Partition vs Circuit Size",
+        y_label=" 3Q gates ",
+        # title=" 3Q Gates per Partition vs Circuit Size",
     )
     all_methods = [m for m in ["local", "global", "hybrid", "nonopt"]
                    if m in df["method"].unique()]
@@ -542,11 +543,11 @@ def fig2b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
-        ylabel="Avg cross-partition 3Q gates",
+        ylabel=" cross-partition 3Q gates",
         # title="Cross-Partition 3Q Gate Cost vs Circuit Size",
     )
     ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
-    ax.legend(handles=_method_legend(all_methods), fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=_method_legend(all_methods), fontsize=FONT_LABEL, frameon=False)
     # fig.tight_layout()
     _save(fig, "fig2b_cross_3q.svg", out_dir)
 
@@ -726,15 +727,15 @@ def _driver_pct_figure(
     ax.set_xlabel("% of explained variance", fontsize=FONT_LABEL)
     # ax.set_title(title, fontsize=FONT_TITLE, fontweight="bold", pad=10)
     ax.tick_params(labelsize=FONT_TICK)
-    ax.grid(True, axis="x", alpha=GRID_ALPHA, linewidth=0.6)
+    # ax.grid(True, axis="x", alpha=GRID_ALPHA, linewidth=0.6)
     ax.spines[["top", "right"]].set_visible(False)
 
     # ── Legend ────────────────────────────────────────────────────────────────
     handles, labels = ax.get_legend_handles_labels()
-    ax.legend(handles, labels,
-              loc="lower center", bbox_to_anchor=(0.5, -0.28),
-              ncol=min(4, len(handles)),
-              fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles, labels,
+            #   loc="lower center", bbox_to_anchor=(0.5, -0.28),
+            #   ncol=min(4, len(handles)),
+            #   fontsize=FONT_TICK, frameon=False)
 
     # fig.tight_layout()
     _save(fig, filename, out_dir)
@@ -743,7 +744,7 @@ def _driver_pct_figure(
 def fig_drivers(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
     """
     Two driver % figures:
-      1. What drives communication cost (telegate_cost)?
+      1. What drives Com. cost (telegate_cost)?
       2. What drives computation benefit (2Q gate reduction)?
 
     Each figure shows one horizontal stacked bar per method, where each
@@ -826,7 +827,7 @@ def _time_vs_size_plot(
     else:
         ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:.2g}s"))
 
-    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=_method_legend(methods), fontsize=FONT_LABEL, frameon=False)
     # fig.tight_layout()
     _save(fig, filename, out_dir)
 
@@ -901,7 +902,7 @@ def _time_overhead_plot(
         Line2D([0], [0], color=NONOPT_COL, linestyle="--", linewidth=1.6,
                label="Non-optimised (1×)")
     ]
-    ax.legend(handles=legend_handles, fontsize=FONT_TICK, framealpha=0.9)
+    # ax.legend(handles=legend_handles, fontsize=FONT_LABEL, frameon=False)
     # fig.tight_layout()
     _save(fig, "fig4_time_overhead.svg", out_dir)
 

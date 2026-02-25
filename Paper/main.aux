@@ -2,101 +2,142 @@
 \providecommand{\transparent@use}[1]{}
 \providecommand \babel@aux [2]{\global \let \babel@toc \@gobbletwo }
 \@nameuse{bbl@beforestart}
-\citation{}
+\citation{barenco1995elementary}
 \citation{voichick2023cognac,nam2018automated}
-\citation{}
-\citation{}
-\citation{}
-\citation{}
-\citation{}
+\citation{van2023optimising,kjelstrom2025exact}
+\citation{zilk2025breaking}
+\citation{quetschlich2023reducing}
+\citation{cuomo2023optimized}
+\citation{mengoni2025efficient}
+\citation{czarnul2025optimization}
 \babel@aux{english}{}
 \@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {II}Background}{1}{}\protected@file@percent }
-\newlabel{sec:background}{{II}{1}{}{section.2}{}}
-\newlabel{sec:background@cref}{{[section][2][]II}{[1][1][]1}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Partitioned Quantum Circuits}{1}{}\protected@file@percent }
+\citation{andres2019automated}
+\citation{barral2025review}
+\citation{peng2020simulating}
+\citation{jing2025circuit}
+\citation{chen2022approximate}
 \citation{nam2018automated}
 \citation{lau2025lazy}
 \citation{davis2020towards}
+\citation{cuomo2023optimized}
+\citation{mengoni2025efficient}
+\citation{wu2022autocomm,andres2024distributing}
 \citation{quetschlich2023mqt}
-\citation{}
-\citation{}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Optimised Quantum Circuits}{2}{}\protected@file@percent }
+\citation{fingerhuth2018open}
+\citation{schlag2023high}
+\citation{ibmquantum_setoptimization}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Background}{2}{}\protected@file@percent }
+\newlabel{sec:background}{{II}{2}{}{section.2}{}}
+\newlabel{sec:background@cref}{{[section][2][]II}{[1][2][]2}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Circuit Partitioning}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Circuit Optimisation}{2}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {III}Methodology}{2}{}\protected@file@percent }
 \newlabel{sec:method}{{III}{2}{}{section.3}{}}
 \newlabel{sec:method@cref}{{[section][3][]III}{[1][2][]2}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Benchmark Circuits}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Optimisation and Distribution Techniques}{2}{}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Compilation pipeline comparison. Global encoding (right) optimizes globally before partitioning; Local encoding (left) partitions first then optimizes each subcircuit locally.}}{2}{}\protected@file@percent }
-\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig_tech}{{1}{2}{}{figure.1}{}}
-\newlabel{fig_tech@cref}{{[figure][1][]1}{[1][2][]2}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Optimisation Encodings}{2}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Experimental Setup}{2}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Compilation pipeline comparison. Global encoding (right) optimizes globally before partitioning; Local encoding (left) partitions first then optimizes each subcircuit locally.}}{3}{}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig_tech}{{1}{3}{}{figure.1}{}}
+\newlabel{fig_tech@cref}{{[figure][1][]1}{[1][2][]3}{}{}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {IV}Results}{3}{}\protected@file@percent }
 \newlabel{sec:results}{{IV}{3}{}{section.4}{}}
-\newlabel{sec:results@cref}{{[section][4][]IV}{[1][2][]3}{}{}{}}
+\newlabel{sec:results@cref}{{[section][4][]IV}{[1][3][]3}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Computational optimisation}{3}{}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces TODO: note all in seconds}}{4}{}\protected@file@percent }
-\newlabel{tab:circuit-model}{{I}{4}{}{table.1}{}}
-\newlabel{tab:circuit-model@cref}{{[table][1][]I}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Communication cost reductions}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Time spent per method}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {IV-A}0a}Single-qubit gates}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {IV-A}0b}Two-qubit gates}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {IV-A}0c}Three-qubit gates}{3}{}\protected@file@percent }
+\newlabel{fig:depth}{{2a}{3}{}{subfigure.2.1}{}}
+\newlabel{fig:depth@cref}{{[subfigure][1][2]2a}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:depth}{{a}{3}{}{subfigure.2.1}{}}
+\newlabel{sub@fig:depth@cref}{{[subfigure][1][2]2a}{[1][3][]3}{}{}{}}
+\newlabel{fig:depthbaselines}{{2b}{3}{}{subfigure.2.2}{}}
+\newlabel{fig:depthbaselines@cref}{{[subfigure][2][2]2b}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:depthbaselines}{{b}{3}{}{subfigure.2.2}{}}
+\newlabel{sub@fig:depthbaselines@cref}{{[subfigure][2][2]2b}{[1][3][]3}{}{}{}}
+\newlabel{fig:3q}{{2c}{3}{}{subfigure.2.3}{}}
+\newlabel{fig:3q@cref}{{[subfigure][3][2]2c}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:3q}{{c}{3}{}{subfigure.2.3}{}}
+\newlabel{sub@fig:3q@cref}{{[subfigure][3][2]2c}{[1][3][]3}{}{}{}}
+\newlabel{fig:3qbaselines}{{2d}{3}{}{subfigure.2.4}{}}
+\newlabel{fig:3qbaselines@cref}{{[subfigure][4][2]2d}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:3qbaselines}{{d}{3}{}{subfigure.2.4}{}}
+\newlabel{sub@fig:3qbaselines@cref}{{[subfigure][4][2]2d}{[1][3][]3}{}{}{}}
+\newlabel{fig:2q}{{2e}{3}{}{subfigure.2.5}{}}
+\newlabel{fig:2q@cref}{{[subfigure][5][2]2e}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:2q}{{e}{3}{}{subfigure.2.5}{}}
+\newlabel{sub@fig:2q@cref}{{[subfigure][5][2]2e}{[1][3][]3}{}{}{}}
+\newlabel{fig:2qbaselines}{{2f}{3}{}{subfigure.2.6}{}}
+\newlabel{fig:2qbaselines@cref}{{[subfigure][6][2]2f}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:2qbaselines}{{f}{3}{}{subfigure.2.6}{}}
+\newlabel{sub@fig:2qbaselines@cref}{{[subfigure][6][2]2f}{[1][3][]3}{}{}{}}
+\newlabel{fig:1q}{{2g}{3}{}{subfigure.2.7}{}}
+\newlabel{fig:1q@cref}{{[subfigure][7][2]2g}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:1q}{{g}{3}{}{subfigure.2.7}{}}
+\newlabel{sub@fig:1q@cref}{{[subfigure][7][2]2g}{[1][3][]3}{}{}{}}
+\newlabel{fig:1qbaselines}{{2h}{3}{}{subfigure.2.8}{}}
+\newlabel{fig:1qbaselines@cref}{{[subfigure][8][2]2h}{[1][3][]3}{}{}{}}
+\newlabel{sub@fig:1qbaselines}{{h}{3}{}{subfigure.2.8}{}}
+\newlabel{sub@fig:1qbaselines@cref}{{[subfigure][8][2]2h}{[1][3][]3}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Computational resource comparison across optimisation encoding strategies after distribution. Global shown in yellow, Local in blue, Hybrid in pink and Non-optimised in green.}}{3}{}\protected@file@percent }
+\newlabel{fig:bigfigcomp}{{2}{3}{}{figure.2}{}}
+\newlabel{fig:bigfigcomp@cref}{{[figure][2][]2}{[1][3][]3}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {IV-A}0d}Circuit depth}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Communication cost reductions}{3}{}\protected@file@percent }
+\newlabel{subsec:comm}{{\mbox  {IV-B}}{3}{}{subsection.4.2}{}}
+\newlabel{subsec:comm@cref}{{[subsection][2][4]\mbox  {IV-B}}{[1][3][]3}{}{}{}}
+\citation{janzing2005non}
+\citation{sivarajah2021t}
+\citation{cuomo2023optimized,mengoni2025efficient}
+\bibstyle{IEEEtranS}
+\bibdata{references}
+\bibcite{andres2024distributing}{1}
+\bibcite{andres2019automated}{2}
+\bibcite{barenco1995elementary}{3}
+\bibcite{barral2025review}{4}
+\bibcite{chen2022approximate}{5}
+\bibcite{cuomo2023optimized}{6}
+\bibcite{czarnul2025optimization}{7}
+\newlabel{fig:depth}{{3a}{4}{}{subfigure.3.1}{}}
+\newlabel{fig:depth@cref}{{[subfigure][1][3]3a}{[1][4][]4}{}{}{}}
+\newlabel{sub@fig:depth}{{a}{4}{}{subfigure.3.1}{}}
+\newlabel{sub@fig:depth@cref}{{[subfigure][1][3]3a}{[1][4][]4}{}{}{}}
+\newlabel{fig:depthbaselines}{{3b}{4}{}{subfigure.3.2}{}}
+\newlabel{fig:depthbaselines@cref}{{[subfigure][2][3]3b}{[1][4][]4}{}{}{}}
+\newlabel{sub@fig:depthbaselines}{{b}{4}{}{subfigure.3.2}{}}
+\newlabel{sub@fig:depthbaselines@cref}{{[subfigure][2][3]3b}{[1][4][]4}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Mean inter-QPU communication cost under different optimisation strategies. Global shown in yellow, Local in blue, Hybrid in pink and Non-optimised in green. All approaches perform similarly at small scales. Global and hybrid encodings reduce communication overhead equally as circuit size increases. }}{4}{}\protected@file@percent }
+\newlabel{fig:comm}{{3}{4}{}{figure.3}{}}
+\newlabel{fig:comm@cref}{{[figure][3][]3}{[1][4][]4}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Compilation time per optimisation strategy (seconds). Hybrid encoding exhibits the highest variance and median runtime, while local encoding remains comparatively efficient.}}{4}{}\protected@file@percent }
+\newlabel{tab:comp_time}{{I}{4}{}{table.1}{}}
+\newlabel{tab:comp_time@cref}{{[table][1][]I}{[1][4][]4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Compilation time per strategy}{4}{}\protected@file@percent }
+\newlabel{subsec:runtime}{{\mbox  {IV-C}}{4}{}{subsection.4.3}{}}
+\newlabel{subsec:runtime@cref}{{[subsection][3][4]\mbox  {IV-C}}{[1][4][]4}{}{}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {V}Discussion}{4}{}\protected@file@percent }
 \newlabel{sec:disc}{{V}{4}{}{section.5}{}}
 \newlabel{sec:disc@cref}{{[section][5][]V}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Computational optimisation}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Communication cost reductions}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Time spent per method}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {VI}Conclusions and future work}{4}{}\protected@file@percent }
-\newlabel{fig:depth}{{2a}{5}{}{subfigure.2.1}{}}
-\newlabel{fig:depth@cref}{{[subfigure][1][2]2a}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:depth}{{a}{5}{}{subfigure.2.1}{}}
-\newlabel{sub@fig:depth@cref}{{[subfigure][1][2]2a}{[1][4][]5}{}{}{}}
-\newlabel{fig:depthbaselines}{{2b}{5}{}{subfigure.2.2}{}}
-\newlabel{fig:depthbaselines@cref}{{[subfigure][2][2]2b}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:depthbaselines}{{b}{5}{}{subfigure.2.2}{}}
-\newlabel{sub@fig:depthbaselines@cref}{{[subfigure][2][2]2b}{[1][4][]5}{}{}{}}
-\newlabel{fig:3q}{{2c}{5}{}{subfigure.2.3}{}}
-\newlabel{fig:3q@cref}{{[subfigure][3][2]2c}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:3q}{{c}{5}{}{subfigure.2.3}{}}
-\newlabel{sub@fig:3q@cref}{{[subfigure][3][2]2c}{[1][4][]5}{}{}{}}
-\newlabel{fig:3qbaselines}{{2d}{5}{}{subfigure.2.4}{}}
-\newlabel{fig:3qbaselines@cref}{{[subfigure][4][2]2d}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:3qbaselines}{{d}{5}{}{subfigure.2.4}{}}
-\newlabel{sub@fig:3qbaselines@cref}{{[subfigure][4][2]2d}{[1][4][]5}{}{}{}}
-\newlabel{fig:2q}{{2e}{5}{}{subfigure.2.5}{}}
-\newlabel{fig:2q@cref}{{[subfigure][5][2]2e}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:2q}{{e}{5}{}{subfigure.2.5}{}}
-\newlabel{sub@fig:2q@cref}{{[subfigure][5][2]2e}{[1][4][]5}{}{}{}}
-\newlabel{fig:2qbaselines}{{2f}{5}{}{subfigure.2.6}{}}
-\newlabel{fig:2qbaselines@cref}{{[subfigure][6][2]2f}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:2qbaselines}{{f}{5}{}{subfigure.2.6}{}}
-\newlabel{sub@fig:2qbaselines@cref}{{[subfigure][6][2]2f}{[1][4][]5}{}{}{}}
-\newlabel{fig:1q}{{2g}{5}{}{subfigure.2.7}{}}
-\newlabel{fig:1q@cref}{{[subfigure][7][2]2g}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:1q}{{g}{5}{}{subfigure.2.7}{}}
-\newlabel{sub@fig:1q@cref}{{[subfigure][7][2]2g}{[1][4][]5}{}{}{}}
-\newlabel{fig:1qbaselines}{{2h}{5}{}{subfigure.2.8}{}}
-\newlabel{fig:1qbaselines@cref}{{[subfigure][8][2]2h}{[1][4][]5}{}{}{}}
-\newlabel{sub@fig:1qbaselines}{{h}{5}{}{subfigure.2.8}{}}
-\newlabel{sub@fig:1qbaselines@cref}{{[subfigure][8][2]2h}{[1][4][]5}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces TODO}}{5}{}\protected@file@percent }
-\bibstyle{IEEEtranS}
-\bibdata{references}
-\bibcite{davis2020towards}{1}
-\bibcite{lau2025lazy}{2}
-\bibcite{nam2018automated}{3}
-\bibcite{quetschlich2023mqt}{4}
-\bibcite{voichick2023cognac}{5}
-\newlabel{fig:depth}{{3a}{6}{}{subfigure.3.1}{}}
-\newlabel{fig:depth@cref}{{[subfigure][1][3]3a}{[1][4][]6}{}{}{}}
-\newlabel{sub@fig:depth}{{a}{6}{}{subfigure.3.1}{}}
-\newlabel{sub@fig:depth@cref}{{[subfigure][1][3]3a}{[1][4][]6}{}{}{}}
-\newlabel{fig:depthbaselines}{{3b}{6}{}{subfigure.3.2}{}}
-\newlabel{fig:depthbaselines@cref}{{[subfigure][2][3]3b}{[1][4][]6}{}{}{}}
-\newlabel{sub@fig:depthbaselines}{{b}{6}{}{subfigure.3.2}{}}
-\newlabel{sub@fig:depthbaselines@cref}{{[subfigure][2][3]3b}{[1][4][]6}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces TODO}}{6}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{References}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{4}{}\protected@file@percent }
+\bibcite{davis2020towards}{8}
+\bibcite{fingerhuth2018open}{9}
+\bibcite{ibmquantum_setoptimization}{10}
+\bibcite{janzing2005non}{11}
+\bibcite{jing2025circuit}{12}
+\bibcite{kjelstrom2025exact}{13}
+\bibcite{lau2025lazy}{14}
+\bibcite{mengoni2025efficient}{15}
+\bibcite{nam2018automated}{16}
+\bibcite{peng2020simulating}{17}
+\bibcite{quetschlich2023mqt}{18}
+\bibcite{quetschlich2023reducing}{19}
+\bibcite{schlag2023high}{20}
+\bibcite{sivarajah2021t}{21}
+\bibcite{van2023optimising}{22}
+\bibcite{voichick2023cognac}{23}
+\bibcite{wu2022autocomm}{24}
+\bibcite{zilk2025breaking}{25}
 \gdef\svg@ink@ver@settings{{\m@ne }{inkscape}{1}}
-\gdef \@abspage@last{6}
+\gdef \@abspage@last{5}
