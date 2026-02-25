@@ -7,7 +7,8 @@
 \providecommand{\BIBentrySTDinterwordspacing}{\spaceskip=0pt\relax}
 \providecommand{\BIBentryALTinterwordstretchfactor}{4}
 \providecommand{\BIBentryALTinterwordspacing}{\spaceskip=\fontdimen2\font plus
-\BIBentryALTinterwordstretchfactor\fontdimen3\font minus \fontdimen4\font\relax}
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
+  \fontdimen4\font\relax}
 \providecommand{\BIBforeignlanguage}[2]{{%
 \expandafter\ifx\csname l@#1\endcsname\relax
 \typeout{** WARNING: IEEEtranS.bst: No hyphenation pattern has been}%
@@ -21,78 +22,113 @@
 \BIBdecl
 
 \bibitem{andres2024distributing}
-P.~Andres-Martinez \emph{et~al.}, ``Distributing circuits over heterogeneous, modular quantum computing network architectures,'' \emph{Quantum Science and Technology}, 2024.
+P.~Andres-Martinez \emph{et~al.}, ``Distributing circuits over heterogeneous,
+  modular quantum computing network architectures,'' \emph{Quantum Science and
+  Technology}, 2024.
 
 \bibitem{andres2019automated}
-P.~Andres-Martinez and C.~Heunen, ``Automated distribution of quantum circuits via hypergraph partitioning,'' \emph{Physical Review A}.
+P.~Andres-Martinez and C.~Heunen, ``Automated distribution of quantum circuits
+  via hypergraph partitioning,'' \emph{Physical Review A}.
 
 \bibitem{barenco1995elementary}
-A.~Barenco \emph{et~al.}, ``Elementary gates for quantum computation,'' \emph{Physical review A}, 1995.
+A.~Barenco \emph{et~al.}, ``Elementary gates for quantum computation,''
+  \emph{Physical review A}, 1995.
 
 \bibitem{barral2025review}
-D.~Barral \emph{et~al.}, ``Review of distributed quantum computing: From single qpu to high performance quantum computing,'' \emph{Computer Science Review}, 2025.
+D.~Barral \emph{et~al.}, ``Review of distributed quantum computing: From single
+  qpu to high performance quantum computing,'' \emph{Computer Science Review},
+  2025.
 
 \bibitem{chen2022approximate}
-D.~Chen \emph{et~al.}, ``Approximate quantum circuit reconstruction,'' \emph{QCE 2022}, 2022.
+D.~Chen \emph{et~al.}, ``Approximate quantum circuit reconstruction,''
+  \emph{QCE 2022}, 2022.
 
 \bibitem{cuomo2023optimized}
-D.~Cuomo \emph{et~al.}, ``Optimized compiler for distributed quantum computing,'' \emph{ACM Transactions on Quantum Computing}, 2023.
+D.~Cuomo \emph{et~al.}, ``Optimized compiler for distributed quantum
+  computing,'' \emph{ACM Transactions on Quantum Computing}, 2023.
 
 \bibitem{czarnul2025optimization}
-P.~Czarnul \emph{et~al.}, ``Optimization of resource-aware parallel and distributed computing: a review: P. czarnul et al.'' \emph{The Journal of Supercomputing}, 2025.
+P.~Czarnul \emph{et~al.}, ``Optimization of resource-aware parallel and
+  distributed computing: a review: P. czarnul et al.'' \emph{The Journal of
+  Supercomputing}, 2025.
 
 \bibitem{davis2020towards}
-M.~G. Davis \emph{et~al.}, ``Towards optimal topology aware quantum circuit synthesis,'' in \emph{2020 IEEE International Conference on QCE}, 2020.
+M.~G. Davis \emph{et~al.}, ``Towards optimal topology aware quantum circuit
+  synthesis,'' in \emph{2020 IEEE International Conference on QCE}, 2020.
 
 \bibitem{fingerhuth2018open}
-M.~Fingerhuth, T.~Babej, and P.~Wittek, ``Open source software in quantum computing,'' \emph{PloS one}, 2018.
+M.~Fingerhuth, T.~Babej, and P.~Wittek, ``Open source software in quantum
+  computing,'' \emph{PloS one}, 2018.
 
 \bibitem{ibmquantum_setoptimization}
-{IBM Corporation}, ``Set transpiler optimization level,'' \url{https://quantum.cloud.ibm.com/docs/en/guides/set-optimization}, 2025, accessed: 2025-24-02.
+{IBM Corporation}, ``Set transpiler optimization level,''
+  \url{https://quantum.cloud.ibm.com/docs/en/guides/set-optimization}, 2025,
+  accessed: 2025-24-02.
 
 \bibitem{janzing2005non}
-D.~Janzing, P.~Wocjan, and T.~Beth, ``" non-identity-check" is qma-complete,'' \emph{International Journal of Quantum Information}, 2005.
+D.~Janzing, P.~Wocjan, and T.~Beth, ``" non-identity-check" is qma-complete,''
+  \emph{International Journal of Quantum Information}, 2005.
 
 \bibitem{jing2025circuit}
-M.~Jing, C.~Zhu, and X.~Wang, ``Circuit knitting facing exponential sampling-overhead scaling bounded by entanglement cost,'' \emph{Physical Review A}.
+M.~Jing, C.~Zhu, and X.~Wang, ``Circuit knitting facing exponential
+  sampling-overhead scaling bounded by entanglement cost,'' \emph{Physical
+  Review A}.
 
 \bibitem{kjelstrom2025exact}
-A.~H. Kjelstr{\o}m, A.~Pavlogiannis, and J.~van~de Pol, ``Exact quantum circuit optimization is co-nqp-hard,'' \emph{arXiv preprint arXiv:2510.16420}, 2025.
+A.~H. Kjelstr{\o}m, A.~Pavlogiannis, and J.~van~de Pol, ``Exact quantum circuit
+  optimization is co-nqp-hard,'' \emph{arXiv preprint arXiv:2510.16420}, 2025.
 
 \bibitem{lau2025lazy}
-M.-T. Lau \emph{et~al.}, ``A lazy resynthesis approach for simultaneous t gate and two-qubit gate optimization of quantum circuits,'' \emph{arXiv preprint arXiv:2508.04092}, 2025.
+M.-T. Lau \emph{et~al.}, ``A lazy resynthesis approach for simultaneous t gate
+  and two-qubit gate optimization of quantum circuits,'' \emph{arXiv preprint
+  arXiv:2508.04092}, 2025.
 
 \bibitem{mengoni2025efficient}
-R.~Mengoni \emph{et~al.}, ``Efficient gate reordering for distributed quantum compiling in data centers,'' 2025.
+R.~Mengoni \emph{et~al.}, ``Efficient gate reordering for distributed quantum
+  compiling in data centers,'' 2025.
 
 \bibitem{nam2018automated}
-Y.~Nam \emph{et~al.}, ``Automated optimization of large quantum circuits with continuous parameters,'' \emph{npj Quantum Information}.
+Y.~Nam \emph{et~al.}, ``Automated optimization of large quantum circuits with
+  continuous parameters,'' \emph{npj Quantum Information}.
 
 \bibitem{peng2020simulating}
-T.~Peng \emph{et~al.}, ``Simulating large quantum circuits on a small quantum computer,'' \emph{Physical review letters}, 2020.
+T.~Peng \emph{et~al.}, ``Simulating large quantum circuits on a small quantum
+  computer,'' \emph{Physical review letters}, 2020.
 
 \bibitem{quetschlich2023mqt}
-N.~Quetschlich, L.~Burgholzer, and R.~Wille, ``Mqt bench: Benchmarking software and design automation tools for quantum computing,'' \emph{Quantum}, 2023.
+N.~Quetschlich, L.~Burgholzer, and R.~Wille, ``Mqt bench: Benchmarking software
+  and design automation tools for quantum computing,'' \emph{Quantum}, 2023.
 
 \bibitem{quetschlich2023reducing}
-------, ``Reducing the compilation time of quantum circuits using pre-compilation on the gate level,'' in \emph{2023 IEEE International Conference on QCE}, 2023.
+------, ``Reducing the compilation time of quantum circuits using
+  pre-compilation on the gate level,'' in \emph{2023 IEEE International
+  Conference on QCE}, 2023.
 
 \bibitem{schlag2023high}
-S.~Schlag \emph{et~al.}, ``High-quality hypergraph partitioning,'' \emph{ACM Journal of Experimental Algorithmics}, 2023.
+S.~Schlag \emph{et~al.}, ``High-quality hypergraph partitioning,'' \emph{ACM
+  Journal of Experimental Algorithmics}, 2023.
 
 \bibitem{sivarajah2021t}
-S.~Sivarajah, S.~Dilkes, A.~Cowtan, W.~Simmons, A.~Edgington, and R.~Duncan, ``tket: a retargetable compiler for nisq devices,'' \emph{Quantum Science \& Technology}, 2021.
+S.~Sivarajah, S.~Dilkes, A.~Cowtan, W.~Simmons, A.~Edgington, and R.~Duncan,
+  ``tket: a retargetable compiler for nisq devices,'' \emph{Quantum Science \&
+  Technology}, 2021.
 
 \bibitem{van2023optimising}
-J.~van~de Wetering and M.~Amy, ``Optimising quantum circuits is generally hard,'' \emph{arXiv preprint arXiv:2310.05958}, 2023.
+J.~van~de Wetering and M.~Amy, ``Optimising quantum circuits is generally
+  hard,'' \emph{arXiv preprint arXiv:2310.05958}, 2023.
 
 \bibitem{voichick2023cognac}
-F.~Voichick, L.~Lampropoulos, and R.~Rand, ``Cognac: Circuit optimization via gradients and noise-aware compilation,'' 2023.
+F.~Voichick, L.~Lampropoulos, and R.~Rand, ``Cognac: Circuit optimization via
+  gradients and noise-aware compilation,'' 2023.
 
 \bibitem{wu2022autocomm}
-A.~Wu \emph{et~al.}, ``Autocomm: A framework for enabling efficient communication in distributed quantum programs.''\hskip 1em plus 0.5em minus 0.4em\relax IEEE, 2022.
+A.~Wu \emph{et~al.}, ``Autocomm: A framework for enabling efficient
+  communication in distributed quantum programs.''\hskip 1em plus 0.5em minus
+  0.4em\relax IEEE, 2022.
 
 \bibitem{zilk2025breaking}
-F.~Zilk, A.~Tundo, V.~De~Maio, and I.~Brandic, ``Breaking down quantum compilation: Profiling and identifying costly passes,'' in \emph{2025 IEEE ISVLSI}.
+F.~Zilk, A.~Tundo, V.~De~Maio, and I.~Brandic, ``Breaking down quantum
+  compilation: Profiling and identifying costly passes,'' in \emph{2025 IEEE
+  ISVLSI}.
 
 \end{thebibliography}
