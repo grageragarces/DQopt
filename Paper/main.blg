@@ -1,64 +1,63 @@
 This is BibTeX, Version 0.99d (TeX Live 2025)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main.aux
-The style file: IEEEtranS.bst
+The style file: IEEEtran.bst
 Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
 Reallocated singl_function (elt_size=4) to 100 items from 50.
 Database file #1: references.bib
--- IEEEtranS.bst version 1.14 (2015/08/26) by Michael Shell.
+-- IEEEtran.bst version 1.14 (2015/08/26) by Michael Shell.
 -- http://www.michaelshell.org/tex/ieeetran/bibtex/
 -- See the "IEEEtran_bst_HOWTO.pdf" manual for usage information.
-** Sorting version - not for normal IEEE work.
+Warning--empty year in nam2018automated
+Warning--empty year in zilk2025breaking
+Warning--empty journal in mengoni2025efficient
 Warning--empty year in andres2019automated
 Warning--empty year in jing2025circuit
-Warning--empty journal in mengoni2025efficient
-Warning--empty year in nam2018automated
 Warning--empty booktitle in wu2022autocomm
-Warning--empty year in zilk2025breaking
 
 Done.
 You've used 25 entries,
-            4566 wiz_defined-function locations,
-            1009 strings with 11697 characters,
-and the built_in function-call counts, 13507 in all, are:
-= -- 1221
-> -- 408
+            4087 wiz_defined-function locations,
+            927 strings with 10967 characters,
+and the built_in function-call counts, 10395 in all, are:
+= -- 774
+> -- 259
 < -- 0
-+ -- 187
-- -- 124
-* -- 729
-:= -- 2310
++ -- 124
+- -- 62
+* -- 455
+:= -- 1825
 add.period$ -- 51
 call.type$ -- 25
-change.case$ -- 125
+change.case$ -- 26
 chr.to.int$ -- 0
 cite$ -- 31
-duplicate$ -- 989
-empty$ -- 1088
-format.name$ -- 148
-if$ -- 2904
+duplicate$ -- 939
+empty$ -- 1013
+format.name$ -- 86
+if$ -- 2319
 int.to.chr$ -- 0
 int.to.str$ -- 25
 missing$ -- 172
 newline$ -- 98
-num.names$ -- 50
-pop$ -- 550
+num.names$ -- 25
+pop$ -- 493
 preamble$ -- 1
-purify$ -- 99
+purify$ -- 0
 quote$ -- 2
-skip$ -- 950
+skip$ -- 770
 stack$ -- 0
-substring$ -- 153
+substring$ -- 27
 swap$ -- 489
 text.length$ -- 0
 text.prefix$ -- 0
-top$ -- 6
-type$ -- 273
+top$ -- 5
+type$ -- 25
 warning$ -- 6
-while$ -- 50
+while$ -- 25
 width$ -- 27
 write$ -- 216
 (There were 6 warnings)

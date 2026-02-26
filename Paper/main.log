@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.15)  25 FEB 2026 18:40
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.5.15)  26 FEB 2026 09:41
 entering extended mode
  \write18 enabled.
  %&-line parsing enabled.
@@ -1202,13 +1202,13 @@ F inclusion: multiple pdfs with page group included in a single page
 >]
 
 (./main.bbl
-Underfull \hbox (badness 10000) in paragraph at lines 64--67
+Underfull \hbox (badness 10000) in paragraph at lines 121--124
 []\OT1/ptm/m/n/8 IBM Cor-po-ra-tion, ``Set tran-spiler op-ti-miza-tion level,''
 
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 64--67
+Underfull \hbox (badness 10000) in paragraph at lines 121--124
 \OT1/ptm/m/n/8 https://quantum.cloud.ibm.com/docs/en/guides/set-optimization, 2
 025,
  []
@@ -1255,7 +1255,7 @@ Here is how much of TeX's memory you used:
 l/texlive/2025/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/local/texlive
 /2025/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2025/texm
 f-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (4 pages, 466372 bytes).
+Output written on main.pdf (4 pages, 466310 bytes).
 PDF statistics:
  259 PDF objects out of 1000 (max. 8388607)
  161 compressed objects within 2 object streams
