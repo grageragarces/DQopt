@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 12:14
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 13:16
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -732,7 +732,7 @@ Underfull \hbox (badness 1424) in paragraph at lines 52--60
  []
 
 
-Underfull \hbox (badness 1810) in paragraph at lines 73--75
+Underfull \hbox (badness 1810) in paragraph at lines 72--74
 \OT1/ptm/m/n/10 ing path to-ward scal-able quan-tum com-pu-ta-tion. In this
  []
 
@@ -743,9 +743,9 @@ Underfull \hbox (badness 1810) in paragraph at lines 73--75
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1c_avg_depth.svg' on input line 275.
+(svg)                for `../figures/fig1c_avg_depth.svg' on input line 269.
 
-Package svg Info: Last page of `./svg-inkscape/fig1c_avg_depth_svg-tex.pdf' is 1 on input line 275.
+Package svg Info: Last page of `./svg-inkscape/fig1c_avg_depth_svg-tex.pdf' is 1 on input line 269.
 (./svg-inkscape/fig1c_avg_depth_svg-tex.pdf_tex
 <./svg-inkscape/fig1c_avg_depth_svg-tex.pdf, id=18, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1c_avg_depth_svg-tex.pdf Graphic file (type pdf)
@@ -756,9 +756,9 @@ Package pdftex.def Info: ./svg-inkscape/fig1c_avg_depth_svg-tex.pdf , page1 used
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1c_avg_depth_all.svg' on input line 281.
+(svg)                for `../figures/fig1c_avg_depth_all.svg' on input line 275.
 
-Package svg Info: Last page of `./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf' is 1 on input line 281.
+Package svg Info: Last page of `./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf' is 1 on input line 275.
 (./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf_tex
 <./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf, id=20, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf Graphic file (type pdf)
@@ -769,9 +769,9 @@ Package pdftex.def Info: ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf , page1 
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1d_avg_3q.svg' on input line 287.
+(svg)                for `../figures/fig1d_avg_3q.svg' on input line 281.
 
-Package svg Info: Last page of `./svg-inkscape/fig1d_avg_3q_svg-tex.pdf' is 1 on input line 287.
+Package svg Info: Last page of `./svg-inkscape/fig1d_avg_3q_svg-tex.pdf' is 1 on input line 281.
 (./svg-inkscape/fig1d_avg_3q_svg-tex.pdf_tex
 <./svg-inkscape/fig1d_avg_3q_svg-tex.pdf, id=22, page=1, 462.66914pt x 329.34009pt>
 File: ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf Graphic file (type pdf)
@@ -782,9 +782,9 @@ Package pdftex.def Info: ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf , page1 used on
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1d_avg_3q_all.svg' on input line 293.
+(svg)                for `../figures/fig1d_avg_3q_all.svg' on input line 287.
 
-Package svg Info: Last page of `./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf' is 1 on input line 293.
+Package svg Info: Last page of `./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf' is 1 on input line 287.
 (./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf_tex
 <./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf, id=24, page=1, 462.66914pt x 329.34009pt>
 File: ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf Graphic file (type pdf)
@@ -795,9 +795,9 @@ Package pdftex.def Info: ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf , page1 use
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1_avg_2q.svg' on input line 299.
+(svg)                for `../figures/fig1_avg_2q.svg' on input line 293.
 
-Package svg Info: Last page of `./svg-inkscape/fig1_avg_2q_svg-tex.pdf' is 1 on input line 299.
+Package svg Info: Last page of `./svg-inkscape/fig1_avg_2q_svg-tex.pdf' is 1 on input line 293.
 (./svg-inkscape/fig1_avg_2q_svg-tex.pdf_tex
 <./svg-inkscape/fig1_avg_2q_svg-tex.pdf, id=26, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1_avg_2q_svg-tex.pdf Graphic file (type pdf)
@@ -805,16 +805,16 @@ File: ./svg-inkscape/fig1_avg_2q_svg-tex.pdf Graphic file (type pdf)
 Package pdftex.def Info: ./svg-inkscape/fig1_avg_2q_svg-tex.pdf , page1 used on input line 56.
 (pdftex.def)             Requested size: 103.19843pt x 68.7162pt.
 )
-Underfull \hbox (badness 3623) in paragraph at lines 300--300
+Underfull \hbox (badness 3623) in paragraph at lines 294--294
 []\OT1/ptm/m/n/9 (e) |Mean two-qubit gate
  []
 
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1_avg_2q_all.svg' on input line 305.
+(svg)                for `../figures/fig1_avg_2q_all.svg' on input line 299.
 
-Package svg Info: Last page of `./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf' is 1 on input line 305.
+Package svg Info: Last page of `./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf' is 1 on input line 299.
 (./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf_tex
 <./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf, id=28, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf Graphic file (type pdf)
@@ -825,134 +825,11 @@ Package pdftex.def Info: ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf , page1 used
 
 Package svg Warning: You didn't enable `shell escape' (or `write18')
 (svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1b_avg_1q.svg' on input line 311.
+(svg)                for `../figures/fig1b_avg_1q.svg' on input line 305.
 
-Package svg Info: Last page of `./svg-inkscape/fig1b_avg_1q_svg-tex.pdf' is 1 on input line 311.
+Package svg Info: Last page of `./svg-inkscape/fig1b_avg_1q_svg-tex.pdf' is 1 on input line 305.
 (./svg-inkscape/fig1b_avg_1q_svg-tex.pdf_tex
 <./svg-inkscape/fig1b_avg_1q_svg-tex.pdf, id=30, page=1, 494.60094pt x 329.34009pt>
 File: ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf Graphic file (type pdf)
 <use ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf, page 1>
-Package pdftex.def Info: ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf , page1 used on input line 56.
-(pdftex.def)             Requested size: 103.19843pt x 68.7162pt.
-)
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig1b_avg_1q_all.svg' on input line 317.
-
-Package svg Info: Last page of `./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf' is 1 on input line 317.
-(./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf_tex
-<./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf, id=32, page=1, 494.60094pt x 329.34009pt>
-File: ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf Graphic file (type pdf)
-<use ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf, page 1>
-Package pdftex.def Info: ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf , page1 used on input line 56.
-(pdftex.def)             Requested size: 103.19843pt x 68.7162pt.
-)
-Underfull \hbox (badness 1642) in paragraph at lines 318--318
-[]\OT1/ptm/m/n/9 (h) |Single-qubit gates in-
- []
-
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig2_comm_cost.svg' on input line 341.
-
-Package svg Info: Last page of `./svg-inkscape/fig2_comm_cost_svg-tex.pdf' is 1 on input line 341.
-(./svg-inkscape/fig2_comm_cost_svg-tex.pdf_tex
-<./svg-inkscape/fig2_comm_cost_svg-tex.pdf, id=34, page=1, 510.56683pt x 329.34009pt>
-File: ./svg-inkscape/fig2_comm_cost_svg-tex.pdf Graphic file (type pdf)
-<use ./svg-inkscape/fig2_comm_cost_svg-tex.pdf, page 1>
-Package pdftex.def Info: ./svg-inkscape/fig2_comm_cost_svg-tex.pdf , page1 used on input line 56.
-(pdftex.def)             Requested size: 103.19843pt x 66.56537pt.
-)
-Underfull \hbox (badness 5741) in paragraph at lines 342--342
-[]\OT1/ptm/m/n/9 (a) |Mean com-mu-ni-ca-tion
- []
-
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `../figures/fig2_comm_cost_all.svg' on input line 347.
-
-Package svg Info: Last page of `./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf' is 1 on input line 347.
-(./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf_tex
-<./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf, id=36, page=1, 510.56683pt x 329.34009pt>
-File: ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf Graphic file (type pdf)
-<use ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf, page 1>
-Package pdftex.def Info: ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf , page1 used on input line 56.
-(pdftex.def)             Requested size: 103.19843pt x 66.56537pt.
-)
-Underfull \hbox (badness 4940) in paragraph at lines 348--348
-[]\OT1/ptm/m/n/9 (b) |Mean com-mu-ni-ca-tion
- []
-
-[3 <./svg-inkscape/fig1c_avg_depth_svg-tex.pdf> <./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1c_avg_depth_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig1d_avg_3q_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1d_avg_3q_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1d_avg_3q_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig1_avg_2q_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1_avg_2q_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1_avg_2q_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig1b_avg_1q_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1b_avg_1q_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig1b_avg_1q_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig2_comm_cost_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig2_comm_cost_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
-> <./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf
-
-pdfTeX warning: /usr/local/texlive/2026/bin/universal-darwin/pdflatex (file ./svg-inkscape/fig2_comm_cost_all_svg-tex.pdf): PDF inclusion: multiple pdfs with page group included in a single page
->] (./main.bbl
-Underfull \hbox (badness 10000) in paragraph at lines 134--136
-[]\OT1/ptm/m/n/8 IBM Cor-po-ra-tion, ``Set tran-spiler op-ti-miza-tion level,''
- []
-
-)
-
-** Conference Paper **
-Before submitting the final camera ready copy, remember to:
-
- 1. Manually equalize the lengths of two columns on the last page
- of your paper;
-
- 2. Ensure that any PostScript and/or PDF output post-processing
- uses only Type 1 fonts and that every step in the generation
- process uses the appropriate paper size.
-
-[4] (./main.aux)
- ***********
-LaTeX2e <2025-11-01>
-L3 programming layer <2026-01-19>
- ***********
-
-
-LaTeX Warning: There were multiply-defined labels.
-
- ) 
-Here is how much of TeX's memory you used:
- 31575 strings out of 467525
- 776148 string characters out of 5418983
- 1296136 words of memory out of 5000000
- 59947 multiletter control sequences out of 15000+600000
- 667411 words of font info for 116 fonts, out of 8000000 for 9000
- 1141 hyphenation exceptions out of 8191
- 95i,11n,108p,764b,859s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (4 pages, 468154 bytes).
-PDF statistics:
- 258 PDF objects out of 1000 (max. 8388607)
- 160 compressed objects within 2 object streams
- 0 named destinations out of 1000 (max. 500000)
- 113 words of extra memory for PDF output out of 10000 (max. 10000000)
-
+Package pdftex.def Info: 

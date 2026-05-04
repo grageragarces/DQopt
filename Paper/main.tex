@@ -68,7 +68,6 @@ The hybrid strategy can simultaneously reduce both computational and communicati
 Quantum computing, Distributed Quantum Computing, Circuit Optimisation
 \end{IEEEkeywords}
 
-\vspace{-0.3 cm}
 \section{Introduction}
 Distributed quantum computing (DQC) represents a promising path toward scalable quantum computation. 
 In this paradigm, multiple quantum processing units are interconnected through quantum networks, allowing circuits that exceed the qubit capacity of individual devices to be partitioned and executed across physically separated processors.
@@ -97,10 +96,8 @@ has received no systematic study.
 The global/local encoding distinction was first introduced in the context of distributed error mitigation~\cite{GrageraGarces2026dqc_zne}; 
 in this work we ask how the same structural question applies to circuit optimisation.
 
-In this work, we explicitly compare these two paradigms, as well as a hybrid strategy that applies both global and local optimisation, 
-name pre- and post- circuit partitioning optimisations
-, to understand how the placement of optimisation relative to partitioning 
-impacts distributed quantum workloads.
+We explicitly compare these two paradigms, as well as a hybrid strategy that applies both global and local optimisation, 
+namely pre- and post- circuit partitioning optimisations, to understand how the ordering of optimisation and partitioning within the compilation pipeline impacts distributed quantum workloads.
 All strategies are evaluated against a distributed, non-optimised baseline. 
 Our goal is to determine whether globally informed or locally constrained optimisation is better suited for distributed quantum execution.
 
@@ -145,7 +142,7 @@ These cross-partition operations can be implemented using either classical or qu
 Classical communication methods, most notably quasi-probability decomposition–based circuit cutting \cite{peng2020simulating}, 
 incur exponential sampling overhead \cite{jing2025circuit}, 
 as they require repeated execution of subcircuits to probabilistically reconstruct non-local operations.
-Quantum communication primitives, in contrast, rely on the consumption of pre-shared EPR pairs to implement teleportation-based interactions.
+In contrast, quantum communication primitives rely on the consumption of pre-shared EPR pairs to implement teleportation-based interactions.
 In both settings, communication is costly and time-intensive and should therefore be minimized. 
 Moreover, it degrades output quality: in the quantum setting through additional physical noise, 
 and in the approximate classical setting through increased estimator variance and reduced confidence in reconstructed fidelities \cite{chen2022approximate}.
@@ -162,15 +159,15 @@ circuit resynthesis (reconstructs circuit segments using fewer gates) \cite{lau2
 and topology-aware routing (minimizes the overhead of mapping logical circuits to physical devices) \cite{davis2020towards}. 
 
 Previous literature explores optimisation techniques for DQC, 
-with a particular focus on either parallelism and the time it takes to complete the quantum computation in a distributed setting compared to a non-distributed (monolithic) setting \cite{cuomo2023optimized}, 
-or on the minimization of non-local gates consuming quantum network resources via communication primitive optimizations \cite{Mengoni2025efficient,newopt} such as burst communication \cite{wu2022autocomm, andres2024distributing}.
+with a particular focus on either parallelism, the time it takes to complete the computation in a distributed setting compared to a non-distributed (monolithic) setting \cite{cuomo2023optimized}, 
+or the minimization of non-local gates consuming quantum network resources via communication primitive optimizations \cite{Mengoni2025efficient,newopt} such as burst communication \cite{wu2022autocomm, andres2024distributing}.
 More broadly, end-to-end compilation pipelines that jointly address partitioning, remote operation scheduling, and local subcircuit optimisation have been proposed for DQC~\cite{Ferrari2023modular}.
 
 \vspace{-0.15 cm}
 \section{Methodology}\label{sec:method}
 
-To evaluate the impact of optimisation encoding within DQC compilation,
-we compare three compilation pipelines (global, local, and hybrid)
+To evaluate the impact of optimisation encodings within DQC compilation,
+we compare three encodings (global, local, and hybrid)
 across a benchmark of quantum circuits,
 using existing partitioning and optimisation strategies.
 
@@ -194,9 +191,6 @@ consequently it does not consider cross-partition interactions during optimisati
 \item \textit{Hybrid Encoding:} The circuit is optimized both before and after partitioning.
 \item \textit{Only Distribution (Baseline):} The circuit is partitioned and distributed without any optimisation. This isolates the effects of distribution alone and demonstrates the necessity of optimisation in the distributed setting.
 \end{itemize}
-
-The study of global and local encodings for DQC was first introduced in the context of distributed error mitigation~\cite{}; 
-in this work we ask how the same structural question applies to circuit optimisation.
 
 \vspace{-0.2 cm} \subsection{Experimental Setup} %yesNOTE THE TOP SETUPS EXPLORED 
 
@@ -223,7 +217,7 @@ We measured three primary metrics:
 \item Communication cost: the number of non-local gates that must be implemented to enable cross-QPU collaboration (in other words the number of partitioned hyperedges by the BHP solver). 
 We note that this metric abstracts over network topology and gate-level entanglement cost: a fully interconnected network assumption ignores the effect of path length on entanglement sharing \cite{BurtChenLeung2025entanglement}, 
 and different non-local gate types may consume varying numbers of EPR pairs. 
-Nevertheless, non-local gate count provides a tractable, hardware-agnostic proxy for communication overhead.
+Despite this, non-local gate count provides a tractable, hardware-agnostic proxy for communication overhead.
 \item Runtime: Total execution time from circuit submission to result retrieval, providing insight into the computational efficiency of each encoding.
 \end{itemize}
 
@@ -256,7 +250,7 @@ Both outperform the non-optimised baseline.
 
 \paragraph{Three-qubit gates}
 Hybrid encoding achieves the lowest 3Q count.
-Local and global encodings are comparable, with global slightly worse at larger scales.
+Local and global encodings are comparable, with global performing slightly worse at larger scales.
 All optimised strategies improve over the non-optimised baseline.
 
 \paragraph{Circuit depth}
@@ -321,7 +315,7 @@ non-optimised implementations.
         \caption{Computational resource comparison across optimisation encoding strategies after distribution.
         Global shown in yellow, Local in blue, Hybrid in pink and Non-optimised in green.}
         \label{fig:bigfigcomp}
-    \vspace{-0.9 cm}
+    \vspace{-0.6 cm}
     \end{figure}
 
 \vspace{-0.2 cm} \subsection{Communication cost reductions}
@@ -384,7 +378,7 @@ with hybrid encodings costing almost double the time of global when looking at m
     \vspace{-0.5cm}
 \end{table}
 
-\vspace{-0.3 cm}
+\vspace{-0.2 cm}
 \section{Discussion}
 \label{sec:disc}
 \vspace{-0.1 cm}
@@ -418,13 +412,13 @@ Local optimisation favours computational efficiency and compiler speed, whereas 
 Hybrid encoding are the best of both worlds but come with high compilation costs.
 The appropriate optimisation strategy therefore depends on whether the dominant bottleneck lies in computation, communication, or compilation latency.
 
-Future work could include evaluating a broader range of optimisers and partitioners, as the current results may be influenced by the specific combination used in this work.
+Future work should include evaluating a broader range of optimisers and partitioners, as the current results may be influenced by the specific combination used in this work.
 A more extensive benchmark suite, particularly incorporating workloads beyond the circuit model, would also be beneficial.
-Additionally, exploring the impact of distribution-aware partitioning strategies \cite{cuomo2023optimized,Mengoni2025efficient} and topology-aware distribution \cite{BurtChenLeung2025entanglement} remains an open direction.
-Following from this, an important question is how to choose among these strategies under differing constraints, such as quantum network topology and workload size.
+Additionally, exploring the impact of distribution-aware partitioning strategies \cite{cuomo2023optimized,Mengoni2025efficient} and topology-aware distribution \cite{BurtChenLeung2025entanglement}, in this setting, remains an open direction.
+Following from this, another important question is how to choose among these strategies under differing constraints, such as quantum network topology and workload size.
 
 \bibliographystyle{IEEEtran}
-\vspace{-0.4 cm}
+\vspace{-0.2 cm}
 \bibliography{references}
 
 \end{document}
