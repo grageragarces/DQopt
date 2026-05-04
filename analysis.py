@@ -204,14 +204,18 @@ def _avg_vs_size(
             sub["num_qubits"], sub[y_col],
             color=col, marker=marker, linewidth=2, markersize=6, label=lbl,
         )
+        if not sub.empty:
+            ax.annotate(lbl,
+                        xy=(sub["num_qubits"].iloc[-1], sub[y_col].iloc[-1]),
+                        xytext=(5, 0), textcoords="offset points",
+                        color=col, fontsize=FONT_TICK - 6, va="center", fontweight="bold")
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
         ylabel=y_label,
         # title=title,
     )
-    # ax.legend(handles=_method_legend(methods), fontsize=FONT_LABEL, frameon=False)
-    # fig.tight_layout()
+    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, frameon=False, loc="upper left")
     _save(fig, filename, out_dir)
 
 
@@ -256,6 +260,11 @@ def _avg_vs_size_with_nonopt(
         sub = grp[grp["method"] == m].sort_values("num_qubits")
         ax.plot(sub["num_qubits"], sub[y_col],
                 color=col, marker=marker, linewidth=2, markersize=6, label=lbl)
+        if not sub.empty:
+            ax.annotate(lbl,
+                        xy=(sub["num_qubits"].iloc[-1], sub[y_col].iloc[-1]),
+                        xytext=(5, 0), textcoords="offset points",
+                        color=col, fontsize=FONT_TICK - 6, va="center", fontweight="bold")
 
     # Always plot nonopt as dashed baseline
     nonopt_col, nonopt_marker, nonopt_lbl = METHOD_STYLE["nonopt"]
@@ -265,6 +274,10 @@ def _avg_vs_size_with_nonopt(
                 color=nonopt_col, marker=nonopt_marker, linestyle="--",
                 linewidth=1.8, markersize=5,
                 label=f"{nonopt_lbl} (baseline)")
+        ax.annotate(nonopt_lbl,
+                    xy=(sub_no["num_qubits"].iloc[-1], sub_no[y_col].iloc[-1]),
+                    xytext=(5, 0), textcoords="offset points",
+                    color=nonopt_col, fontsize=FONT_TICK - 6, va="center", fontweight="bold")
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
@@ -272,14 +285,12 @@ def _avg_vs_size_with_nonopt(
         # title=title,
     )
 
-    # Legend: non-baseline methods + nonopt dashed entry
     handles = _method_legend([m for m in methods if m != "nonopt"])
     handles.append(
         Line2D([0], [0], color=nonopt_col, linestyle="--", linewidth=1.8,
                marker=nonopt_marker, markersize=5, label=f"{nonopt_lbl} (baseline)")
     )
-    # ax.legend(handles=handles, fontsize=FONT_LABEL, frameon=False)
-    # fig.tight_layout()
+    ax.legend(handles=handles, fontsize=FONT_TICK, frameon=False, loc="upper left")
     _save(fig, filename, out_dir)
 
 
@@ -416,6 +427,11 @@ def _comm_cost_plot(
         sub = grp[grp["method"] == m].sort_values("num_qubits")
         ax.plot(sub["num_qubits"], sub["telegate_cost"],
                 color=col, marker=marker, linewidth=2, markersize=6, label=lbl)
+        if not sub.empty:
+            ax.annotate(lbl,
+                        xy=(sub["num_qubits"].iloc[-1], sub["telegate_cost"].iloc[-1]),
+                        xytext=(5, 0), textcoords="offset points",
+                        color=col, fontsize=FONT_TICK - 6, va="center", fontweight="bold")
 
     _style_ax(ax,
         xlabel="Circuit size (num qubits)",
@@ -423,9 +439,8 @@ def _comm_cost_plot(
         # title="Communication Cost vs Circuit Size\n"
         #       "(averaged across all QPU counts & algorithms)",
     )
-    # ax.legend(handles=_method_legend(methods), fontsize=FONT_LABEL, frameon=False)
+    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, frameon=False, loc="upper left")
     ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
-    # fig.tight_layout()
     _save(fig, filename, out_dir)
 
 
@@ -464,10 +479,9 @@ def _gate_reduction_scatter(
         #       "(one point per circuit × QPU-count × method)",
     )
     ax.set_xlim(left=-0.5)
-    # ax.legend(handles=_method_legend(methods) + [
-    #     Line2D([0],[0], color="grey", linestyle=":", lw=1.2, label="Reduction = cost (ref.)")
-    # ], fontsize=FONT_TICK, frameon=False)
-    # fig.tight_layout()
+    ax.legend(handles=_method_legend(methods) + [
+        Line2D([0], [0], color="grey", linestyle=":", lw=1.2, label="Reduction = cost (ref.)")
+    ], fontsize=FONT_TICK, frameon=False)
     _save(fig, filename, out_dir)
 
 
@@ -547,8 +561,7 @@ def fig2b(df: pd.DataFrame, out_dir: pathlib.Path) -> None:
         # title="Cross-Partition 3Q Gate Cost vs Circuit Size",
     )
     ax.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
-    # ax.legend(handles=_method_legend(all_methods), fontsize=FONT_LABEL, frameon=False)
-    # fig.tight_layout()
+    ax.legend(handles=_method_legend(all_methods), fontsize=FONT_TICK, frameon=False, loc="upper left")
     _save(fig, "fig2b_cross_3q.svg", out_dir)
 
 
@@ -827,8 +840,7 @@ def _time_vs_size_plot(
     else:
         ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:.2g}s"))
 
-    # ax.legend(handles=_method_legend(methods), fontsize=FONT_LABEL, frameon=False)
-    # fig.tight_layout()
+    ax.legend(handles=_method_legend(methods), fontsize=FONT_TICK, frameon=False, loc="upper left")
     _save(fig, filename, out_dir)
 
 
@@ -902,8 +914,7 @@ def _time_overhead_plot(
         Line2D([0], [0], color=NONOPT_COL, linestyle="--", linewidth=1.6,
                label="Non-optimised (1×)")
     ]
-    # ax.legend(handles=legend_handles, fontsize=FONT_LABEL, frameon=False)
-    # fig.tight_layout()
+    ax.legend(handles=legend_handles, fontsize=FONT_TICK, frameon=False, loc="upper left")
     _save(fig, "fig4_time_overhead.svg", out_dir)
 
 
