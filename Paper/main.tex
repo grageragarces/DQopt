@@ -30,7 +30,11 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{Distributed Quantum Circuit Optimisation: Evaluating Global and Local encodings}
+\title{Distributed Quantum Circuit Optimisation: Evaluating Global and Local encodings
+\thanks{M.G.G is acknowledges support from the EPSRC UK Quantum Technologies Programme under grant EP/T001062/1
+and VeriQloud.
+M.H. acknowledges support from the Business Finland through project \textit{SeQuSoS} (Grants No. 112/31/2024), 
+and Research Council of Finland through project \textit{Profi 8 - qSIME} (Grants No. 365343).}}
 
 \author{\IEEEauthorblockN{1\textsuperscript{st} Maria Gragera Garces}
 \IEEEauthorblockA{\textit{Quantum Software Lab, University of Edinburgh} \\
@@ -48,15 +52,15 @@ Jyväskylä, Finland \\
 \begin{abstract}
 As distributed quantum architectures begin to emerge, understanding the interaction between quantum circuit optimisation and circuit partitioning becomes increasingly important. 
 In this work, we study how circuit optimisation influences distributed quantum workloads under system-level trade-offs. 
-We compare three compilation strategies (pre-partitioning optimisation, post-partitioning optimisation, 
+We compare three compilation strategies (global optimisation, local optimisation, 
 and a hybrid approach) across a large benchmark suite of quantum algorithms. 
 Using telegate-based partitioning, we evaluate the resulting distributed circuits in terms of 
 gate counts, circuit depth, the number of induced non-local gates, 
 and compilation overhead, thereby approximating computational, communication, and classical preprocessing costs.
 
 Our results show that circuit optimisation does not uniformly benefit distributed execution. 
-Pre-partitioning optimisation minimises computational resources and achieves the lowest compilation overhead. 
-Post-partitioning optimisation can reduce communication cost even though it is not explicitly communication-aware. 
+Global optimisation minimises computational resources and achieves the lowest compilation overhead. 
+Local optimisation can reduce communication cost even though it is not explicitly communication-aware. 
 The hybrid strategy can simultaneously reduce both computational and communication overhead, but at the expense of significantly increased compilation time.
 \end{abstract}
 
@@ -64,7 +68,7 @@ The hybrid strategy can simultaneously reduce both computational and communicati
 Quantum computing, Distributed Quantum Computing, Circuit Optimisation
 \end{IEEEkeywords}
 
-
+\vspace{-0.3 cm}
 \section{Introduction}
 Distributed quantum computing (DQC) represents a promising path toward scalable quantum computation. 
 In this paradigm, multiple quantum processing units are interconnected through quantum networks, allowing circuits that exceed the qubit capacity of individual devices to be partitioned and executed across physically separated processors.
@@ -78,21 +82,24 @@ circuit optimisation has played a central role in minimising inefficiencies in q
 Optimisation techniques reduce gate counts and circuit depth by exploiting algebraic equivalences and commutation relations between quantum operations \cite{voichick2023cognac, nam2018automated}. 
 However, exact quantum circuit optimisation is computationally hard \cite{van2023optimising,kjelstrom2025exact}. 
 Even in heuristic and non-deterministic settings, 
-optimisation runtime can be substantial \cite{zilk2025breaking}, especially for large circuits, 
+optimisation runtime can be substantial \cite{zilk2025breaking},
 making it an significant bottleneck for future large computations \cite{quetschlich2023reducing}.
 
 Traditional optimisation strategies operate on complete, monolithic circuits and leverage global circuit structure.
 Distributed optimisation methods designed to maximise parallel computation \cite{cuomo2023optimized} 
-and minimise communication overhead \cite{mengoni2025efficient} 
+and minimise communication overhead \cite{Mengoni2025efficient} 
 have been explored in the literature. 
 In both works, circuit rewriting is performed prior to partitioning, 
 thereby optimising the monolithic circuit before distribution.
-In contrast, post-partitioning or “local” optimisation 
+In contrast, local optimisation 
 (applied independently to distributed subcircuits) 
-has received no systematic study.
+has received no systematic study. 
+The global/local encoding distinction was first introduced in the context of distributed error mitigation~\cite{GrageraGarces2026dqc_zne}; 
+in this work we ask how the same structural question applies to circuit optimisation.
 
-In this work, we explicitly compare these two paradigms, as well as a hybrid strategy that applies both pre- and post-partitioning optimisation, 
-to understand how the placement of optimisation relative to partitioning 
+In this work, we explicitly compare these two paradigms, as well as a hybrid strategy that applies both global and local optimisation, 
+name pre- and post- circuit partitioning optimisations
+, to understand how the placement of optimisation relative to partitioning 
 impacts distributed quantum workloads.
 All strategies are evaluated against a distributed, non-optimised baseline. 
 Our goal is to determine whether globally informed or locally constrained optimisation is better suited for distributed quantum execution.
@@ -108,29 +115,29 @@ albeit at the expense of increased compilation overhead.
 Efficient compilation is particularly critical in distributed and parallel settings \cite{czarnul2025optimization}, 
 and the additional overhead introduced by hybrid optimisation should therefore be viewed as a substantive system-level trade-off.\
 
-The remainder of this paper is organised as follows. 
-Section \ref{sec:background} provides background on distributed quantum circuits 
-and quantum circuit optimisation (including prior work on distributed circuit rewriting). 
-Section \ref{sec:method} describes our experimental methodology, including benchmark selection, optimisation techniques, and experimental setup. 
-Section \ref{sec:results} presents our results on structural metrics and compilation runtime. 
-Section \ref{sec:disc} discusses the implications of our findings for distributed quantum software stacks.
-\section{Background} \label{sec:background}
+% The remainder of this paper is organised as follows. 
+% Section \ref{sec:background} provides background on distributed quantum circuits 
+% and quantum circuit optimisation (including prior work on distributed circuit rewriting). 
+% Section \ref{sec:method} describes our experimental methodology, including benchmark selection, optimisation techniques, and experimental setup. 
+% Section \ref{sec:results} presents our results on structural metrics and compilation runtime. 
+% Section \ref{sec:disc} discusses the implications of our findings for distributed quantum software stacks.
+% \section{Background} \label{sec:background}
 
-To explore optimisation strategies for distributed quantum computing, 
+To explore optimisation strategies for DQC, 
 we must first establish two key enabling technologies: 
 circuit partitioning
 and circuit optimisation. 
 %, which is essential in reducing expensive quantum compute resource usage. 
 
-\subsection{Circuit Partitioning}
+\vspace{-0.2 cm} \subsection{Circuit Partitioning}
 
 In order to distribute a quantum circuit that is too large to be implemented within a single device, 
 we must partition it into smaller subcircuits that can be executed across multiple collaborating devices.
 A common abstraction enabling this distribution is the dependency hypergraph \cite{andres2019automated}. 
 Dependency hypergraphs are constructed by mapping each qubit to a vertex and each multi-qubit gate to a hyperedge connecting the corresponding vertices.
-Under a fully interconnected network setting, where each device has equal capacity (i.e., can host the same number of qubits), 
-general \textsc{Balanced Hypergraph Partitioning} (BHP) solvers with adaptive capacity penalties 
-are sufficient to partition circuits such that the resulting subcircuits fit within device constraints 
+Under a fully interconnected network setting, where each device has equal capacity (i.e., can host the same number of qubits),
+general \textsc{Balanced Hypergraph Partitioning} (BHP) solvers with adaptive capacity penalties
+are sufficient to partition circuits such that the resulting subcircuits fit within device constraints
 while minimizing cross-QPU communication.
 
 Cross-QPU communication arises from gates (hyperedges) that span multiple partitions. 
@@ -146,7 +153,7 @@ and in the approximate classical setting through increased estimator variance an
 % In the classical case in particular, reducing computational cost becomes even more critical, 
 % since each subcircuit must be executed many times to estimate expectation values with sufficient statistical accuracy.
 
-\subsection{Circuit Optimisation}
+\vspace{-0.2 cm} \subsection{Circuit Optimisation}
 Quantum circuit optimisation has emerged as a critical technique for improving the performance of quantum computers given an input set of commands. 
 By exploiting gate identities and equivalences, optimisation passes can reduce circuit depth, gate count, and overall noise accumulation without altering the implemented unitary operation. 
 Optimisation techniques include: 
@@ -154,46 +161,44 @@ gate cancellation (removes redundant operations) \cite{nam2018automated},
 circuit resynthesis (reconstructs circuit segments using fewer gates) \cite{lau2025lazy}, 
 and topology-aware routing (minimizes the overhead of mapping logical circuits to physical devices) \cite{davis2020towards}. 
 
-Previous literature explores optimisation techniques for Distributed Quantum Computing, 
+Previous literature explores optimisation techniques for DQC, 
 with a particular focus on either parallelism and the time it takes to complete the quantum computation in a distributed setting compared to a non-distributed (monolithic) setting \cite{cuomo2023optimized}, 
-or on the minimization of non-local gates consuming quantum network resources via communication primitive optimizations \cite{mengoni2025efficient,newopt} such as burst communication \cite{wu2022autocomm, andres2024distributing}.
+or on the minimization of non-local gates consuming quantum network resources via communication primitive optimizations \cite{Mengoni2025efficient,newopt} such as burst communication \cite{wu2022autocomm, andres2024distributing}.
+More broadly, end-to-end compilation pipelines that jointly address partitioning, remote operation scheduling, and local subcircuit optimisation have been proposed for DQC~\cite{Ferrari2023modular}.
 
+\vspace{-0.15 cm}
 \section{Methodology}\label{sec:method}
 
-To evaluate the impact of optimisation encoding (global versus local) within distributed quantum compilation,
-we compare three compilation pipelines (global, local, and hybrid encoding)
-across a large benchmark set of quantum circuits,
+To evaluate the impact of optimisation encoding within DQC compilation,
+we compare three compilation pipelines (global, local, and hybrid)
+across a benchmark of quantum circuits,
 using existing partitioning and optimisation strategies.
 
-\subsection{Benchmark Circuits}
+\vspace{-0.2 cm} \subsection{Benchmark Circuits}
 
 We compare our encodings on the non-optimised MQT Bench benchmark suite \cite{quetschlich2023mqt} algorithms, 
 implemented with Qiskit \cite{fingerhuth2018open}. 
 The benchmarking suite includes the implementation of key quantum algorithms as well as random circuits accross 2-130 qubits. 
+While random circuits have been shown to distort circuit partitioning results \cite{grageragarces2026distortion}, they remain well-established baselines for evaluating circuit optimisation, which is the primary focus of this work.
 We believe the 1943 
 circuits tested constitute a substantial and representative benchmark set of quantum circuit workloads.
 
-\subsection{Optimisation Encodings}
+\vspace{-0.2 cm} \subsection{Optimisation Encodings}
 The tested encodings include: 
 
 \begin{itemize}
-\item \textit{Local Encoding:} The circuit is first partitioned into subcircuits, then each subcircuit is independently optimized. This approach allows optimisation to target the specific structure of each subcircuit after distribution boundaries are established.
+\item \textit{Local Encoding:} The circuit is first partitioned into subcircuits, then each subcircuit is independently optimized. 
+This approach allows optimisation to target the specific structure of each subcircuit after distribution boundaries are established; 
+consequently it does not consider cross-partition interactions during optimisation.
 \item \textit{Global Encoding:} The full circuit is first optimized globally, then partitioned into subcircuits. This approach preserves global optimisation opportunities before distribution constraints are introduced.
 \item \textit{Hybrid Encoding:} The circuit is optimized both before and after partitioning.
 \item \textit{Only Distribution (Baseline):} The circuit is partitioned and distributed without any optimisation. This isolates the effects of distribution alone and demonstrates the necessity of optimisation in the distributed setting.
 \end{itemize}
 
-% Figure \ref{fig_tech} illustrates local and global optimization encoding.
+The study of global and local encodings for DQC was first introduced in the context of distributed error mitigation~\cite{}; 
+in this work we ask how the same structural question applies to circuit optimisation.
 
-% \begin{figure}[htbp!]
-%     \centering
-%     \includegraphics[width=0.4\textwidth]{Techniques.png}
-% % \caption{Compilation pipeline comparison for pre-partitioning and post-partitioning optimisation techniques. Pre-partitioning optimisation (right) applies global optimisation before circuit partitioning, preserving circuit-wide patterns and redundancies. Post-partitioning optimisation (left) partitions the circuit first, then independently optimizes each subcircuit, enabling targeted local optimisations that account for the specific structure of distributed execution.}
-% \caption{Compilation pipeline comparison. Global encoding (right) optimizes globally before partitioning; Local encoding (left) partitions first then optimizes each subcircuit locally.}
-% \label{fig_tech}
-% \end{figure}
-
-\subsection{Experimental Setup} %yesNOTE THE TOP SETUPS EXPLORED 
+\vspace{-0.2 cm} \subsection{Experimental Setup} %yesNOTE THE TOP SETUPS EXPLORED 
 
 We use KaHyPar \cite{schlag2023high}, a state-of-the-art solver for the Balanced Hypergraph Partitioning (BHP) problem,
 to partition circuits into subcircuits.
@@ -214,14 +219,18 @@ and measurement-oriented unitarity-breaking passes \cite{ibmquantum_setoptimizat
 
 We measured three primary metrics:
 \begin{itemize}
-\item Computational cost: We define computational cost as the depth of the resulting sub-circuits, as well as the number of three- , two- and single- qubit gates present in these subcircuits.
-\item Communication cost: Communication cost has a simpler dimension, refering simply to the number of non-local gates that must be implemented to enable cross-QPU collaboration (in other words the number of partitioned hyperedges by the BHP solver). %TODO: is solver a correct way to refer to a heuristic? if its not correct accross entire doc
+\item Computational cost: the depth of the resulting sub-circuits, as well as the number of three- , two- and single- qubit gates present in these subcircuits.
+\item Communication cost: the number of non-local gates that must be implemented to enable cross-QPU collaboration (in other words the number of partitioned hyperedges by the BHP solver). 
+We note that this metric abstracts over network topology and gate-level entanglement cost: a fully interconnected network assumption ignores the effect of path length on entanglement sharing \cite{BurtChenLeung2025entanglement}, 
+and different non-local gate types may consume varying numbers of EPR pairs. 
+Nevertheless, non-local gate count provides a tractable, hardware-agnostic proxy for communication overhead.
 \item Runtime: Total execution time from circuit submission to result retrieval, providing insight into the computational efficiency of each encoding.
 \end{itemize}
 
+\vspace{-0.2 cm}
 \section{Results} \label{sec:results}
 
-\subsection{Computational optimisation}
+\vspace{-0.1 cm} \subsection{Computational optimisation}
 % % X = Y means X is equal
 % % X =< Y means X is very slight worst by equal
 % % X < Y means X is worst
@@ -238,11 +247,11 @@ Figure~\ref{fig:bigfigcomp} reports the average single-qubit (1Q), two-qubit (2Q
 
 \paragraph{Single-qubit gates}
 Local and hybrid encodings produce the lowest 1Q counts (performing equally).
-Global optimisation slightly improves over the non-optimised baseline, but remains significantly worse than local and hybrid strategies.
+Global optimisation slightly improves over the non-optimised baseline, but remains significantly worse than other strategies.
 
 \paragraph{Two-qubit gates}
-Local encoding yields the lowest 2Q count.
-Hybrid and global strategies are comparable, with hybrid marginally better at scale.
+Local encodings yield the lowest 2Q count.
+Hybrid and global strategies are comparable, with hybrid being marginally better at scale.
 Both outperform the non-optimised baseline.
 
 \paragraph{Three-qubit gates}
@@ -251,12 +260,12 @@ Local and global encodings are comparable, with global slightly worse at larger 
 All optimised strategies improve over the non-optimised baseline.
 
 \paragraph{Circuit depth}
-Local and hybrid encodings achieve the lowest depth and scale similarly.
+Local and hybrid encodings achieve the lowest depth and scale.
 Global optimisation provides only marginal improvement over the non-optimised baseline.
 
 Overall, local and hybrid optimisations consistently 
 and comparably reduce computational cost and depth, 
-while global econdings provide limited benefits when compared to 
+while global encodings provide limited benefits when compared to 
 non-optimised implementations.
     
     \begin{figure}[t]
@@ -312,13 +321,13 @@ non-optimised implementations.
         \caption{Computational resource comparison across optimisation encoding strategies after distribution.
         Global shown in yellow, Local in blue, Hybrid in pink and Non-optimised in green.}
         \label{fig:bigfigcomp}
+    \vspace{-0.9 cm}
     \end{figure}
 
-\subsection{Communication cost reductions}
+\vspace{-0.2 cm} \subsection{Communication cost reductions}
 \label{subsec:comm}
 
 Next we analyse the impact of optimisation encoding on inter-QPU communication cost. 
-We quantify communication cost as the total number of inter-QPU operations induced by the partitioning of the circuit.
 Figure~\ref{fig:comm} reports the mean communication cost after partitioning.
 
 Up to approximately 40 qubits, all strategies exhibit comparable communication overhead.
@@ -339,17 +348,13 @@ The reduction becomes more pronounced asymptotically, indicating that optimisati
             \caption{Mean communication cost including baselines.}
             \label{fig:depthbaselines}
         \end{subfigure}
-        \caption{Mean inter-QPU communication cost under different optimisation strategies.
-        Global shown in yellow, Local in blue, Hybrid in pink and Non-optimised in green.
-    All approaches perform similarly at small scales.
-    Global and hybrid encodings reduce communication overhead equally as circuit size increases.
-    }
+        \caption{Mean inter-QPU communication cost under different optimisation encodings.    }
         \label{fig:comm}
-        \vspace{-0.5cm}
+        \vspace{-0.7cm}
 \end{figure}
 
 
-\subsection{Compilation time per strategy}
+\vspace{-0.2 cm} \subsection{Compilation time per strategy}
 \label{subsec:runtime}
 
 We measure the compilation time required by each optimisation strategy.
@@ -365,13 +370,13 @@ with hybrid encodings costing almost double the time of global when looking at m
 \begin{table}
     \centering
     \scriptsize
-    \begin{tabular}{c|c|c}
-    Encoding & Mean time & Median time \\ %& Standard Deviation time \\
+    \begin{tabular}{c|c|c|c}
+    Encoding & Mean time & Median time & Standard Deviation time \\
     \midrule
-    Local & 0.124146 & 0.0482 \\ %& 0.869361 \\
-    Global & 0.208103 & 0.04835 \\ %& 1.178517 \\
-    Hybrid & 0.29163 & 0.0833 \\ %& 1.719969 \\
-    No optimization & 0.04221 & 0.0108 \\ %& 0.082127 \\
+    Local & 0.124146 & 0.0482 & 0.869361 \\
+    Global & 0.208103 & 0.04835 & 1.178517 \\
+    Hybrid & 0.29163 & 0.0833 & 1.719969 \\
+    No optimization & 0.04221 & 0.0108 & 0.082127 \\
     \end{tabular}
     \caption{Compilation time per optimisation strategy (seconds).
     Hybrid encoding exhibits the highest variance and median runtime, while local encoding remains comparatively efficient.}
@@ -379,8 +384,10 @@ with hybrid encodings costing almost double the time of global when looking at m
     \vspace{-0.5cm}
 \end{table}
 
+\vspace{-0.3 cm}
 \section{Discussion}
 \label{sec:disc}
+\vspace{-0.1 cm}
 
 Our results reveal a trade-off between computational optimisation, communication reduction, and compilation time.
 
@@ -411,14 +418,13 @@ Local optimisation favours computational efficiency and compiler speed, whereas 
 Hybrid encoding are the best of both worlds but come with high compilation costs.
 The appropriate optimisation strategy therefore depends on whether the dominant bottleneck lies in computation, communication, or compilation latency.
 
-Future work aims to evaluate additional optimisers, a larger circuit benchmark suite, 
-and explore how distrbution-aware partitioning strategies \cite{cuomo2023optimized,mengoni2025efficient} 
-might affect these findings.
-
-\section*{Acknowledgments}
-This research was supported by the EPSRC UK Quantum Technologies Programme grant EP/T001062/1 and VeriQloud.
+Future work could include evaluating a broader range of optimisers and partitioners, as the current results may be influenced by the specific combination used in this work.
+A more extensive benchmark suite, particularly incorporating workloads beyond the circuit model, would also be beneficial.
+Additionally, exploring the impact of distribution-aware partitioning strategies \cite{cuomo2023optimized,Mengoni2025efficient} and topology-aware distribution \cite{BurtChenLeung2025entanglement} remains an open direction.
+Following from this, an important question is how to choose among these strategies under differing constraints, such as quantum network topology and workload size.
 
 \bibliographystyle{IEEEtran}
+\vspace{-0.4 cm}
 \bibliography{references}
 
 \end{document}
