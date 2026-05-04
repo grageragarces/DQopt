@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 15:11
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 15:18
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1023,75 +1023,87 @@ ocal/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc}
 File: ./figures_paper/fig1c_avg_depth.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1c_avg_depth.pdf>
 Package pdftex.def Info: ./figures_paper/fig1c_avg_depth.pdf  used on input lin
-e 264.
+e 269.
 (pdftex.def)             Requested size: 103.19843pt x 70.02383pt.
 <./figures_paper/fig1c_avg_depth_all.pdf, id=18, 245.14586pt x 166.34355pt>
 File: ./figures_paper/fig1c_avg_depth_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1c_avg_depth_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1c_avg_depth_all.pdf  used on input
- line 270.
+ line 275.
 (pdftex.def)             Requested size: 103.19843pt x 70.02625pt.
-<./figures_paper/fig1_avg_2q.pdf, id=19, 245.14586pt x 166.1294pt>
+<./figures_paper/fig1d_avg_3q.pdf, id=19, 245.03796pt x 166.1294pt>
+File: ./figures_paper/fig1d_avg_3q.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1d_avg_3q.pdf>
+Package pdftex.def Info: ./figures_paper/fig1d_avg_3q.pdf  used on input line 2
+81.
+(pdftex.def)             Requested size: 103.19843pt x 69.96652pt.
+<./figures_paper/fig1d_avg_3q_all.pdf, id=20, 245.03796pt x 166.1294pt>
+File: ./figures_paper/fig1d_avg_3q_all.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1d_avg_3q_all.pdf>
+Package pdftex.def Info: ./figures_paper/fig1d_avg_3q_all.pdf  used on input li
+ne 287.
+(pdftex.def)             Requested size: 103.19843pt x 69.96652pt.
+<./figures_paper/fig1_avg_2q.pdf, id=21, 245.14586pt x 166.1294pt>
 File: ./figures_paper/fig1_avg_2q.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1_avg_2q.pdf>
-Package pdftex.def Info: ./figures_paper/fig1_avg_2q.pdf  used on input line 27
-7.
+Package pdftex.def Info: ./figures_paper/fig1_avg_2q.pdf  used on input line 29
+3.
 (pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 
-Underfull \hbox (badness 3623) in paragraph at lines 278--278
-[]\OT1/ptm/m/n/9 (c) |Mean two-qubit gate
+Underfull \hbox (badness 3623) in paragraph at lines 294--294
+[]\OT1/ptm/m/n/9 (e) |Mean two-qubit gate
  []
 
-<./figures_paper/fig1_avg_2q_all.pdf, id=20, 245.14586pt x 166.34862pt>
+<./figures_paper/fig1_avg_2q_all.pdf, id=22, 245.14586pt x 166.34862pt>
 File: ./figures_paper/fig1_avg_2q_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1_avg_2q_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1_avg_2q_all.pdf  used on input lin
-e 283.
+e 299.
 (pdftex.def)             Requested size: 103.19843pt x 70.02838pt.
-<./figures_paper/fig1b_avg_1q.pdf, id=21, 245.14586pt x 166.1294pt>
+<./figures_paper/fig1b_avg_1q.pdf, id=23, 245.14586pt x 166.1294pt>
 File: ./figures_paper/fig1b_avg_1q.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1b_avg_1q.pdf>
-Package pdftex.def Info: ./figures_paper/fig1b_avg_1q.pdf  used on input line 2
-89.
+Package pdftex.def Info: ./figures_paper/fig1b_avg_1q.pdf  used on input line 3
+05.
 (pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
-<./figures_paper/fig1b_avg_1q_all.pdf, id=22, 245.14586pt x 166.1294pt>
+<./figures_paper/fig1b_avg_1q_all.pdf, id=24, 245.14586pt x 166.1294pt>
 File: ./figures_paper/fig1b_avg_1q_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1b_avg_1q_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1b_avg_1q_all.pdf  used on input li
-ne 295.
+ne 311.
 (pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 
-Underfull \hbox (badness 2469) in paragraph at lines 296--296
-[]\OT1/ptm/m/n/9 (f) |Single-qubit gates in-
+Underfull \hbox (badness 1642) in paragraph at lines 312--312
+[]\OT1/ptm/m/n/9 (h) |Single-qubit gates in-
  []
 
-<./figures_paper/fig2_comm_cost.pdf, id=23, 245.19981pt x 166.1294pt>
+<./figures_paper/fig2_comm_cost.pdf, id=25, 245.19981pt x 166.1294pt>
 File: ./figures_paper/fig2_comm_cost.pdf Graphic file (type pdf)
 <use ./figures_paper/fig2_comm_cost.pdf>
 Package pdftex.def Info: ./figures_paper/fig2_comm_cost.pdf  used on input line
- 319.
+ 335.
 (pdftex.def)             Requested size: 103.19843pt x 69.91835pt.
 
-Underfull \hbox (badness 5741) in paragraph at lines 320--320
+Underfull \hbox (badness 5741) in paragraph at lines 336--336
 []\OT1/ptm/m/n/9 (a) |Mean com-mu-ni-ca-tion
  []
 
-<./figures_paper/fig2_comm_cost_all.pdf, id=24, 245.19981pt x 166.1294pt>
+<./figures_paper/fig2_comm_cost_all.pdf, id=26, 245.19981pt x 166.1294pt>
 File: ./figures_paper/fig2_comm_cost_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig2_comm_cost_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig2_comm_cost_all.pdf  used on input 
-line 325.
+line 341.
 (pdftex.def)             Requested size: 103.19843pt x 69.91835pt.
 
-Underfull \hbox (badness 4940) in paragraph at lines 326--326
+Underfull \hbox (badness 4940) in paragraph at lines 342--342
 []\OT1/ptm/m/n/9 (b) |Mean com-mu-ni-ca-tion
  []
 
 [3 <./figures_paper/fig1c_avg_depth.pdf> <./figures_paper/fig1c_avg_depth_all.p
-df> <./figures_paper/fig1_avg_2q.pdf> <./figures_paper/fig1_avg_2q_all.pdf> <./
-figures_paper/fig1b_avg_1q.pdf> <./figures_paper/fig1b_avg_1q_all.pdf> <./figur
-es_paper/fig2_comm_cost.pdf> <./figures_paper/fig2_comm_cost_all.pdf>]
-(./main.bbl
+df> <./figures_paper/fig1d_avg_3q.pdf> <./figures_paper/fig1d_avg_3q_all.pdf> <
+./figures_paper/fig1_avg_2q.pdf> <./figures_paper/fig1_avg_2q_all.pdf> <./figur
+es_paper/fig1b_avg_1q.pdf> <./figures_paper/fig1b_avg_1q_all.pdf> <./figures_pa
+per/fig2_comm_cost.pdf> <./figures_paper/fig2_comm_cost_all.pdf>] (./main.bbl
 Underfull \hbox (badness 10000) in paragraph at lines 134--136
 []\OT1/ptm/m/n/8 IBM Cor-po-ra-tion, ``Set tran-spiler op-ti-miza-tion level,''
 
@@ -1120,10 +1132,10 @@ LaTeX Warning: There were multiply-defined labels.
 
  ) 
 Here is how much of TeX's memory you used:
- 31447 strings out of 467525
- 770380 string characters out of 5418983
- 1292136 words of memory out of 5000000
- 59852 multiletter control sequences out of 15000+600000
+ 31469 strings out of 467525
+ 771136 string characters out of 5418983
+ 1294136 words of memory out of 5000000
+ 59874 multiletter control sequences out of 15000+600000
  667411 words of font info for 116 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  95i,11n,108p,700b,604s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -1132,10 +1144,10 @@ Here is how much of TeX's memory you used:
 l/texlive/2026/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/local/texlive
 /2026/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2026/texm
 f-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (4 pages, 221567 bytes).
+Output written on main.pdf (4 pages, 255114 bytes).
 PDF statistics:
- 381 PDF objects out of 1000 (max. 8388607)
- 69 compressed objects within 1 object stream
+ 463 PDF objects out of 1000 (max. 8388607)
+ 79 compressed objects within 1 object stream
  0 named destinations out of 1000 (max. 500000)
- 53 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 63 words of extra memory for PDF output out of 10000 (max. 10000000)
 

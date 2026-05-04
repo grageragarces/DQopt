@@ -103,7 +103,7 @@ Our goal is to determine whether globally informed or locally constrained optimi
 
 Concretely, we conduct a systematic empirical study across an extensive benchmark suite, 
 evaluating three compilation strategies under circuit-level cost metrics including 
-single- and two-qubit gate counts, circuit depth, the number of induced non-local gates,
+single-, two-, and three-qubit gate counts, circuit depth, the number of induced non-local gates,
 and classical compilation overhead.
 Our results reveal a structural trade-off between computational compression and communication cost, 
 demonstrating that the stage at which optimisation is applied significantly influences distributed workload efficiency. 
@@ -237,7 +237,7 @@ Despite this, non-local gate count provides a tractable, hardware-agnostic proxy
 % Depth: non opt =< global < local = hybrid
 
 We first analyse the impact of optimisation strategy on computational resources after distribution.
-Figure~\ref{fig:bigfigcomp} reports the average single-qubit (1Q), two-qubit (2Q) gate counts, as well as circuit depth.
+Figure~\ref{fig:bigfigcomp} reports the average single-qubit (1Q), two-qubit (2Q), and three-qubit (3Q) gate counts, as well as circuit depth.
 
 \paragraph{Single-qubit gates}
 Local and hybrid encodings produce the lowest 1Q counts (performing equally).
@@ -247,6 +247,11 @@ Global optimisation slightly improves over the non-optimised baseline, but remai
 Local encodings yield the lowest 2Q count.
 Hybrid and global strategies are comparable, with hybrid being marginally better at scale.
 Both outperform the non-optimised baseline.
+
+\paragraph{Three-qubit gates}
+Hybrid encoding achieves the lowest 3Q count.
+Local and global encodings are comparable, with global performing slightly worse at larger scales.
+All optimised strategies improve over the non-optimised baseline.
 
 \paragraph{Circuit depth}
 Local and hybrid encodings achieve the lowest depth and scale.
@@ -271,7 +276,18 @@ non-optimised implementations.
             \caption{Mean depth including baselines.}
             \label{fig:depthbaselines}
         \end{subfigure}
-        % fig1d_avg_3q and fig1d_avg_3q_all omitted: no 3Q gate data in benchmark set
+        \begin{subfigure}{0.2\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{./figures_paper/fig1d_avg_3q.pdf}
+            \caption{Mean three-qubit gate count.}
+            \label{fig:3q}
+        \end{subfigure}
+        \begin{subfigure}{0.2\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{./figures_paper/fig1d_avg_3q_all.pdf}
+            \caption{Three-qubit gates including baselines.}
+            \label{fig:3qbaselines}
+        \end{subfigure}
         \begin{subfigure}{0.2\textwidth}
             \centering
             \includegraphics[width=\linewidth]{./figures_paper/fig1_avg_2q.pdf}
