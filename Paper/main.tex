@@ -103,7 +103,7 @@ Our goal is to determine whether globally informed or locally constrained optimi
 
 Concretely, we conduct a systematic empirical study across an extensive benchmark suite, 
 evaluating three compilation strategies under circuit-level cost metrics including 
-single-, two-, and three-qubit gate counts, circuit depth, the number of induced non-local gates, 
+single- and two-qubit gate counts, circuit depth, the number of induced non-local gates,
 and classical compilation overhead.
 Our results reveal a structural trade-off between computational compression and communication cost, 
 demonstrating that the stage at which optimisation is applied significantly influences distributed workload efficiency. 
@@ -126,7 +126,7 @@ circuit partitioning
 and circuit optimisation. 
 %, which is essential in reducing expensive quantum compute resource usage. 
 
-\vspace{-0.2 cm} \subsection{Circuit Partitioning}
+%\vspace{-0.2 cm} \subsection{Circuit Partitioning}
 
 In order to distribute a quantum circuit that is too large to be implemented within a single device, 
 we must partition it into smaller subcircuits that can be executed across multiple collaborating devices.
@@ -150,7 +150,7 @@ and in the approximate classical setting through increased estimator variance an
 % In the classical case in particular, reducing computational cost becomes even more critical, 
 % since each subcircuit must be executed many times to estimate expectation values with sufficient statistical accuracy.
 
-\vspace{-0.2 cm} \subsection{Circuit Optimisation}
+%\vspace{-0.2 cm} \subsection{Circuit Optimisation}
 Quantum circuit optimisation has emerged as a critical technique for improving the performance of quantum computers given an input set of commands. 
 By exploiting gate identities and equivalences, optimisation passes can reduce circuit depth, gate count, and overall noise accumulation without altering the implemented unitary operation. 
 Optimisation techniques include: 
@@ -163,7 +163,7 @@ with a particular focus on either parallelism, the time it takes to complete the
 or the minimization of non-local gates consuming quantum network resources via communication primitive optimizations \cite{Mengoni2025efficient,newopt} such as burst communication \cite{wu2022autocomm, andres2024distributing}.
 More broadly, end-to-end compilation pipelines that jointly address partitioning, remote operation scheduling, and local subcircuit optimisation have been proposed for DQC~\cite{Ferrari2023modular}.
 
-\vspace{-0.15 cm}
+%\vspace{-0.15 cm}
 \section{Methodology}\label{sec:method}
 
 To evaluate the impact of optimisation encodings within DQC compilation,
@@ -171,7 +171,7 @@ we compare three encodings (global, local, and hybrid)
 across a benchmark of quantum circuits,
 using existing partitioning and optimisation strategies.
 
-\vspace{-0.2 cm} \subsection{Benchmark Circuits}
+%\vspace{-0.2 cm} \subsection{Benchmark Circuits}
 
 We compare our encodings on the non-optimised MQT Bench benchmark suite \cite{quetschlich2023mqt} algorithms, 
 implemented with Qiskit \cite{fingerhuth2018open}. 
@@ -180,7 +180,7 @@ While random circuits have been shown to distort circuit partitioning results \c
 We believe the 1943 
 circuits tested constitute a substantial and representative benchmark set of quantum circuit workloads.
 
-\vspace{-0.2 cm} \subsection{Optimisation Encodings}
+%\vspace{-0.2 cm} \subsection{Optimisation Encodings}
 The tested encodings include: 
 
 \begin{itemize}
@@ -192,7 +192,7 @@ consequently it does not consider cross-partition interactions during optimisati
 \item \textit{Only Distribution (Baseline):} The circuit is partitioned and distributed without any optimisation. This isolates the effects of distribution alone and demonstrates the necessity of optimisation in the distributed setting.
 \end{itemize}
 
-\vspace{-0.2 cm} \subsection{Experimental Setup} %yesNOTE THE TOP SETUPS EXPLORED 
+%\vspace{-0.2 cm} \subsection{Experimental Setup} %yesNOTE THE TOP SETUPS EXPLORED 
 
 We use KaHyPar \cite{schlag2023high}, a state-of-the-art solver for the Balanced Hypergraph Partitioning (BHP) problem,
 to partition circuits into subcircuits.
@@ -221,10 +221,10 @@ Despite this, non-local gate count provides a tractable, hardware-agnostic proxy
 \item Runtime: Total execution time from circuit submission to result retrieval, providing insight into the computational efficiency of each encoding.
 \end{itemize}
 
-\vspace{-0.2 cm}
+%\vspace{-0.2 cm}
 \section{Results} \label{sec:results}
 
-\vspace{-0.1 cm} \subsection{Computational optimisation}
+%\vspace{-0.1 cm} \subsection{Computational optimisation}
 % % X = Y means X is equal
 % % X =< Y means X is very slight worst by equal
 % % X < Y means X is worst
@@ -237,7 +237,7 @@ Despite this, non-local gate count provides a tractable, hardware-agnostic proxy
 % Depth: non opt =< global < local = hybrid
 
 We first analyse the impact of optimisation strategy on computational resources after distribution.
-Figure~\ref{fig:bigfigcomp} reports the average single-qubit (1Q), two-qubit (2Q), and three-qubit (3Q) gate counts, as well as circuit depth.
+Figure~\ref{fig:bigfigcomp} reports the average single-qubit (1Q), two-qubit (2Q) gate counts, as well as circuit depth.
 
 \paragraph{Single-qubit gates}
 Local and hybrid encodings produce the lowest 1Q counts (performing equally).
@@ -247,11 +247,6 @@ Global optimisation slightly improves over the non-optimised baseline, but remai
 Local encodings yield the lowest 2Q count.
 Hybrid and global strategies are comparable, with hybrid being marginally better at scale.
 Both outperform the non-optimised baseline.
-
-\paragraph{Three-qubit gates}
-Hybrid encoding achieves the lowest 3Q count.
-Local and global encodings are comparable, with global performing slightly worse at larger scales.
-All optimised strategies improve over the non-optimised baseline.
 
 \paragraph{Circuit depth}
 Local and hybrid encodings achieve the lowest depth and scale.
@@ -266,59 +261,48 @@ non-optimised implementations.
         \centering
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1c_avg_depth.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig1c_avg_depth.pdf}
             \caption{Mean distributed circuit depth.}
             \label{fig:depth}
         \end{subfigure}
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1c_avg_depth_all.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig1c_avg_depth_all.pdf}
             \caption{Mean depth including baselines.}
             \label{fig:depthbaselines}
         \end{subfigure}
+        % fig1d_avg_3q and fig1d_avg_3q_all omitted: no 3Q gate data in benchmark set
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1d_avg_3q.svg}
-            \caption{Mean three-qubit gate count.}
-            \label{fig:3q}
-        \end{subfigure}
-        \begin{subfigure}{0.2\textwidth}
-            \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1d_avg_3q_all.svg}
-            \caption{Three-qubit gates including baselines.}
-            \label{fig:3qbaselines}
-        \end{subfigure}
-        \begin{subfigure}{0.2\textwidth}
-            \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1_avg_2q.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig1_avg_2q.pdf}
             \caption{Mean two-qubit gate count.}
             \label{fig:2q}
         \end{subfigure}
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1_avg_2q_all.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig1_avg_2q_all.pdf}
             \caption{Two-qubit gates including baselines.}
             \label{fig:2qbaselines}
         \end{subfigure}
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1b_avg_1q.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig1b_avg_1q.pdf}
             \caption{Mean single-qubit gate count.}
             \label{fig:1q}
         \end{subfigure}
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig1b_avg_1q_all.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig1b_avg_1q_all.pdf}
             \caption{Single-qubit gates including baselines.}
             \label{fig:1qbaselines}
         \end{subfigure}
         \caption{Computational resource comparison across optimisation encoding strategies after distribution.
         Global shown in yellow, Local in blue, Hybrid in pink and Non-optimised in green.}
         \label{fig:bigfigcomp}
-    \vspace{-0.6 cm}
+    %\vspace{-0.6 cm}
     \end{figure}
 
-\vspace{-0.2 cm} \subsection{Communication cost reductions}
+%\vspace{-0.2 cm} \subsection{Communication cost reductions}
 \label{subsec:comm}
 
 Next we analyse the impact of optimisation encoding on inter-QPU communication cost. 
@@ -332,23 +316,23 @@ The reduction becomes more pronounced asymptotically, indicating that optimisati
         \centering
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig2_comm_cost.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig2_comm_cost.pdf}
             \caption{Mean communication cost.}
             \label{fig:depth}
         \end{subfigure}
         \begin{subfigure}{0.2\textwidth}
             \centering
-            \includesvg[width=\textwidth]{./figures_paper/fig2_comm_cost_all.svg}
+            \includegraphics[width=\linewidth]{./figures_paper/fig2_comm_cost_all.pdf}
             \caption{Mean communication cost including baselines.}
             \label{fig:depthbaselines}
         \end{subfigure}
         \caption{Mean inter-QPU communication cost under different optimisation encodings.    }
         \label{fig:comm}
-        \vspace{-0.7cm}
+        %\vspace{-0.7cm}
 \end{figure}
 
 
-\vspace{-0.2 cm} \subsection{Compilation time per strategy}
+%\vspace{-0.2 cm} \subsection{Compilation time per strategy}
 \label{subsec:runtime}
 
 We measure the compilation time required by each optimisation strategy.
@@ -375,13 +359,13 @@ with hybrid encodings costing almost double the time of global when looking at m
     \caption{Compilation time per optimisation strategy (seconds).
     Hybrid encoding exhibits the highest variance and median runtime, while local encoding remains comparatively efficient.}
     \label{tab:comp_time}
-    \vspace{-0.5cm}
+    %\vspace{-0.5cm}
 \end{table}
 
-\vspace{-0.2 cm}
+%\vspace{-0.2 cm}
 \section{Discussion}
 \label{sec:disc}
-\vspace{-0.1 cm}
+%\vspace{-0.1 cm}
 
 Our results reveal a trade-off between computational optimisation, communication reduction, and compilation time.
 
@@ -418,7 +402,7 @@ Additionally, exploring the impact of distribution-aware partitioning strategies
 Following from this, another important question is how to choose among these strategies under differing constraints, such as quantum network topology and workload size.
 
 \bibliographystyle{IEEEtran}
-\vspace{-0.2 cm}
+%\vspace{-0.2 cm}
 \bibliography{references}
 
 \end{document}

@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 15:02
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 15:11
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1019,284 +1019,79 @@ ocal/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc}
 
 
 ] [2]
+<./figures_paper/fig1c_avg_depth.pdf, id=17, 245.14586pt x 166.33781pt>
+File: ./figures_paper/fig1c_avg_depth.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1c_avg_depth.pdf>
+Package pdftex.def Info: ./figures_paper/fig1c_avg_depth.pdf  used on input lin
+e 264.
+(pdftex.def)             Requested size: 103.19843pt x 70.02383pt.
+<./figures_paper/fig1c_avg_depth_all.pdf, id=18, 245.14586pt x 166.34355pt>
+File: ./figures_paper/fig1c_avg_depth_all.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1c_avg_depth_all.pdf>
+Package pdftex.def Info: ./figures_paper/fig1c_avg_depth_all.pdf  used on input
+ line 270.
+(pdftex.def)             Requested size: 103.19843pt x 70.02625pt.
+<./figures_paper/fig1_avg_2q.pdf, id=19, 245.14586pt x 166.1294pt>
+File: ./figures_paper/fig1_avg_2q.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1_avg_2q.pdf>
+Package pdftex.def Info: ./figures_paper/fig1_avg_2q.pdf  used on input line 27
+7.
+(pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1c_avg_depth.svg' on input line 26
-9.
-
-
-! Package svg Error: File `fig1c_avg_depth_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.269 ...dth]{./figures_paper/fig1c_avg_depth.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1c_avg_depth_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.269 ...dth]{./figures_paper/fig1c_avg_depth.svg}
-                                                  
-? 
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1c_avg_depth_all.svg' on input lin
-e 275.
-
-
-! Package svg Error: File `fig1c_avg_depth_all_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.275 ...{./figures_paper/fig1c_avg_depth_all.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1c_avg_depth_all_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.275 ...{./figures_paper/fig1c_avg_depth_all.svg}
-                                                  
-? 
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1d_avg_3q.svg' on input line 281.
-
-
-! Package svg Error: File `fig1d_avg_3q_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.281 ...twidth]{./figures_paper/fig1d_avg_3q.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1d_avg_3q_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.281 ...twidth]{./figures_paper/fig1d_avg_3q.svg}
-                                                  
-? 
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1d_avg_3q_all.svg' on input line 2
-87.
-
-
-! Package svg Error: File `fig1d_avg_3q_all_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.287 ...th]{./figures_paper/fig1d_avg_3q_all.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1d_avg_3q_all_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.287 ...th]{./figures_paper/fig1d_avg_3q_all.svg}
-                                                  
-? 
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1_avg_2q.svg' on input line 293.
-
-
-! Package svg Error: File `fig1_avg_2q_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.293 ...xtwidth]{./figures_paper/fig1_avg_2q.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1_avg_2q_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.293 ...xtwidth]{./figures_paper/fig1_avg_2q.svg}
-                                                  
-? 
-
-Underfull \hbox (badness 3623) in paragraph at lines 294--294
-[]\OT1/ptm/m/n/9 (e) |Mean two-qubit gate
+Underfull \hbox (badness 3623) in paragraph at lines 278--278
+[]\OT1/ptm/m/n/9 (c) |Mean two-qubit gate
  []
 
+<./figures_paper/fig1_avg_2q_all.pdf, id=20, 245.14586pt x 166.34862pt>
+File: ./figures_paper/fig1_avg_2q_all.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1_avg_2q_all.pdf>
+Package pdftex.def Info: ./figures_paper/fig1_avg_2q_all.pdf  used on input lin
+e 283.
+(pdftex.def)             Requested size: 103.19843pt x 70.02838pt.
+<./figures_paper/fig1b_avg_1q.pdf, id=21, 245.14586pt x 166.1294pt>
+File: ./figures_paper/fig1b_avg_1q.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1b_avg_1q.pdf>
+Package pdftex.def Info: ./figures_paper/fig1b_avg_1q.pdf  used on input line 2
+89.
+(pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
+<./figures_paper/fig1b_avg_1q_all.pdf, id=22, 245.14586pt x 166.1294pt>
+File: ./figures_paper/fig1b_avg_1q_all.pdf Graphic file (type pdf)
+<use ./figures_paper/fig1b_avg_1q_all.pdf>
+Package pdftex.def Info: ./figures_paper/fig1b_avg_1q_all.pdf  used on input li
+ne 295.
+(pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1_avg_2q_all.svg' on input line 29
-9.
-
-
-! Package svg Error: File `fig1_avg_2q_all_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.299 ...dth]{./figures_paper/fig1_avg_2q_all.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1_avg_2q_all_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.299 ...dth]{./figures_paper/fig1_avg_2q_all.svg}
-                                                  
-? 
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1b_avg_1q.svg' on input line 305.
-
-
-! Package svg Error: File `fig1b_avg_1q_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.305 ...twidth]{./figures_paper/fig1b_avg_1q.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1b_avg_1q_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.305 ...twidth]{./figures_paper/fig1b_avg_1q.svg}
-                                                  
-? 
-
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig1b_avg_1q_all.svg' on input line 3
-11.
-
-
-! Package svg Error: File `fig1b_avg_1q_all_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.311 ...th]{./figures_paper/fig1b_avg_1q_all.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig1b_avg_1q_all_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.311 ...th]{./figures_paper/fig1b_avg_1q_all.svg}
-                                                  
-? 
-
-Underfull \hbox (badness 1642) in paragraph at lines 312--312
-[]\OT1/ptm/m/n/9 (h) |Single-qubit gates in-
+Underfull \hbox (badness 2469) in paragraph at lines 296--296
+[]\OT1/ptm/m/n/9 (f) |Single-qubit gates in-
  []
 
+<./figures_paper/fig2_comm_cost.pdf, id=23, 245.19981pt x 166.1294pt>
+File: ./figures_paper/fig2_comm_cost.pdf Graphic file (type pdf)
+<use ./figures_paper/fig2_comm_cost.pdf>
+Package pdftex.def Info: ./figures_paper/fig2_comm_cost.pdf  used on input line
+ 319.
+(pdftex.def)             Requested size: 103.19843pt x 69.91835pt.
 
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig2_comm_cost.svg' on input line 335
-.
-
-
-! Package svg Error: File `fig2_comm_cost_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.335 ...idth]{./figures_paper/fig2_comm_cost.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig2_comm_cost_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.335 ...idth]{./figures_paper/fig2_comm_cost.svg}
-                                                  
-? 
-
-Underfull \hbox (badness 5741) in paragraph at lines 336--336
+Underfull \hbox (badness 5741) in paragraph at lines 320--320
 []\OT1/ptm/m/n/9 (a) |Mean com-mu-ni-ca-tion
  []
 
+<./figures_paper/fig2_comm_cost_all.pdf, id=24, 245.19981pt x 166.1294pt>
+File: ./figures_paper/fig2_comm_cost_all.pdf Graphic file (type pdf)
+<use ./figures_paper/fig2_comm_cost_all.pdf>
+Package pdftex.def Info: ./figures_paper/fig2_comm_cost_all.pdf  used on input 
+line 325.
+(pdftex.def)             Requested size: 103.19843pt x 69.91835pt.
 
-Package svg Warning: You didn't enable `shell escape' (or `write18')
-(svg)                so it wasn't possible to launch the Inkscape export
-(svg)                for `./figures_paper/fig2_comm_cost_all.svg' on input line
- 341.
-
-
-! Package svg Error: File `fig2_comm_cost_all_svg-tex.pdf' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.341 ...]{./figures_paper/fig2_comm_cost_all.svg}
-                                                  
-? 
-
-! Package svg Error: File `fig2_comm_cost_all_svg-tex.pdf_tex' is missing.
-
-See the svg package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.341 ...]{./figures_paper/fig2_comm_cost_all.svg}
-                                                  
-? 
-
-Underfull \hbox (badness 4940) in paragraph at lines 342--342
+Underfull \hbox (badness 4940) in paragraph at lines 326--326
 []\OT1/ptm/m/n/9 (b) |Mean com-mu-ni-ca-tion
  []
 
-[3] (./main.bbl
+[3 <./figures_paper/fig1c_avg_depth.pdf> <./figures_paper/fig1c_avg_depth_all.p
+df> <./figures_paper/fig1_avg_2q.pdf> <./figures_paper/fig1_avg_2q_all.pdf> <./
+figures_paper/fig1b_avg_1q.pdf> <./figures_paper/fig1b_avg_1q_all.pdf> <./figur
+es_paper/fig2_comm_cost.pdf> <./figures_paper/fig2_comm_cost_all.pdf>]
+(./main.bbl
 Underfull \hbox (badness 10000) in paragraph at lines 134--136
 []\OT1/ptm/m/n/8 IBM Cor-po-ra-tion, ``Set tran-spiler op-ti-miza-tion level,''
 
@@ -1325,22 +1120,22 @@ LaTeX Warning: There were multiply-defined labels.
 
  ) 
 Here is how much of TeX's memory you used:
- 31476 strings out of 467525
- 771418 string characters out of 5418983
+ 31447 strings out of 467525
+ 770380 string characters out of 5418983
  1292136 words of memory out of 5000000
- 59881 multiletter control sequences out of 15000+600000
+ 59852 multiletter control sequences out of 15000+600000
  667411 words of font info for 116 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 95i,11n,108p,700b,600s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 95i,11n,108p,700b,604s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb>
 </usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/loca
 l/texlive/2026/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/local/texlive
 /2026/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2026/texm
 f-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (4 pages, 88986 bytes).
+Output written on main.pdf (4 pages, 221567 bytes).
 PDF statistics:
- 46 PDF objects out of 1000 (max. 8388607)
- 29 compressed objects within 1 object stream
+ 381 PDF objects out of 1000 (max. 8388607)
+ 69 compressed objects within 1 object stream
  0 named destinations out of 1000 (max. 500000)
- 13 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 53 words of extra memory for PDF output out of 10000 (max. 10000000)
 
