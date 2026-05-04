@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 15:18
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.5.3)  4 MAY 2026 15:46
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -116,7 +116,7 @@ LaTeX Font Info:    Font shape `OT1/ptm/bx/it' in size <24> not available
 \c@IEEEbiography=\count289
 \@IEEEtranrubishbin=\box54
 )
-** ATTENTION: Overriding command lockouts (line 3).
+** ATTENTION: Overriding command lockouts (line 2).
 (/usr/local/texlive/2026/texmf-dist/tex/latex/cite/cite.sty
 LaTeX Info: Redefining \cite on input line 302.
 LaTeX Info: Redefining \nocite on input line 332.
@@ -939,20 +939,20 @@ LaTeX Warning: Label `sub@fig:depthbaselines@cref' multiply defined.
 )
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 29.
+LaTeX Font Info:    ... okay on input line 29.
 
 -- Lines per column: 56 (exact).
 (/usr/local/texlive/2026/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
@@ -984,33 +984,33 @@ Package caption Info: End \AtBeginDocument code.
 Package pgfplots Warning: running in backwards compatibility mode (unsuitable t
 ick labels; missing features). Consider writing \pgfplotsset{compat=1.18} into 
 your preamble.
- on input line 31.
+ on input line 29.
 
 
 Package todonotes Warning: The length marginparwidth is less than 2cm and will 
 most likely cause issues with the appearance of inserted todonotes. The issue c
 an be solved by adding a line like \setlength {\marginparwidth }{2cm} prior to 
-loading the todonotes package. on input line 31.
+loading the todonotes package. on input line 29.
 
-LaTeX Font Info:    Calculating math sizes for size <11> on input line 50.
-LaTeX Font Info:    Trying to load font information for U+msa on input line 50.
+LaTeX Font Info:    Calculating math sizes for size <11> on input line 48.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 48.
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 50.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 48.
 
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/amsfonts/umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
-Underfull \hbox (badness 1424) in paragraph at lines 52--60
+Underfull \hbox (badness 1424) in paragraph at lines 50--58
 []\OT1/ptm/b/it/9 Abstract\OT1/ptm/b/n/9 ---As dis-tributed quan-tum ar-chi-tec
 -tures be-gin to
  []
 
 
-Underfull \hbox (badness 1810) in paragraph at lines 72--74
+Underfull \hbox (badness 1810) in paragraph at lines 70--72
 \OT1/ptm/m/n/10 ing path to-ward scal-able quan-tum com-pu-ta-tion. In this
  []
 
@@ -1023,34 +1023,34 @@ ocal/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc}
 File: ./figures_paper/fig1c_avg_depth.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1c_avg_depth.pdf>
 Package pdftex.def Info: ./figures_paper/fig1c_avg_depth.pdf  used on input lin
-e 269.
+e 241.
 (pdftex.def)             Requested size: 103.19843pt x 70.02383pt.
 <./figures_paper/fig1c_avg_depth_all.pdf, id=18, 245.14586pt x 166.34355pt>
 File: ./figures_paper/fig1c_avg_depth_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1c_avg_depth_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1c_avg_depth_all.pdf  used on input
- line 275.
+ line 247.
 (pdftex.def)             Requested size: 103.19843pt x 70.02625pt.
 <./figures_paper/fig1d_avg_3q.pdf, id=19, 245.03796pt x 166.1294pt>
 File: ./figures_paper/fig1d_avg_3q.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1d_avg_3q.pdf>
 Package pdftex.def Info: ./figures_paper/fig1d_avg_3q.pdf  used on input line 2
-81.
+53.
 (pdftex.def)             Requested size: 103.19843pt x 69.96652pt.
 <./figures_paper/fig1d_avg_3q_all.pdf, id=20, 245.03796pt x 166.1294pt>
 File: ./figures_paper/fig1d_avg_3q_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1d_avg_3q_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1d_avg_3q_all.pdf  used on input li
-ne 287.
+ne 259.
 (pdftex.def)             Requested size: 103.19843pt x 69.96652pt.
 <./figures_paper/fig1_avg_2q.pdf, id=21, 245.14586pt x 166.1294pt>
 File: ./figures_paper/fig1_avg_2q.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1_avg_2q.pdf>
-Package pdftex.def Info: ./figures_paper/fig1_avg_2q.pdf  used on input line 29
-3.
+Package pdftex.def Info: ./figures_paper/fig1_avg_2q.pdf  used on input line 26
+5.
 (pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 
-Underfull \hbox (badness 3623) in paragraph at lines 294--294
+Underfull \hbox (badness 3623) in paragraph at lines 266--266
 []\OT1/ptm/m/n/9 (e) |Mean two-qubit gate
  []
 
@@ -1058,22 +1058,22 @@ Underfull \hbox (badness 3623) in paragraph at lines 294--294
 File: ./figures_paper/fig1_avg_2q_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1_avg_2q_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1_avg_2q_all.pdf  used on input lin
-e 299.
+e 271.
 (pdftex.def)             Requested size: 103.19843pt x 70.02838pt.
 <./figures_paper/fig1b_avg_1q.pdf, id=23, 245.14586pt x 166.1294pt>
 File: ./figures_paper/fig1b_avg_1q.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1b_avg_1q.pdf>
-Package pdftex.def Info: ./figures_paper/fig1b_avg_1q.pdf  used on input line 3
-05.
+Package pdftex.def Info: ./figures_paper/fig1b_avg_1q.pdf  used on input line 2
+77.
 (pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 <./figures_paper/fig1b_avg_1q_all.pdf, id=24, 245.14586pt x 166.1294pt>
 File: ./figures_paper/fig1b_avg_1q_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig1b_avg_1q_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig1b_avg_1q_all.pdf  used on input li
-ne 311.
+ne 283.
 (pdftex.def)             Requested size: 103.19843pt x 69.9361pt.
 
-Underfull \hbox (badness 1642) in paragraph at lines 312--312
+Underfull \hbox (badness 1642) in paragraph at lines 284--284
 []\OT1/ptm/m/n/9 (h) |Single-qubit gates in-
  []
 
@@ -1081,10 +1081,10 @@ Underfull \hbox (badness 1642) in paragraph at lines 312--312
 File: ./figures_paper/fig2_comm_cost.pdf Graphic file (type pdf)
 <use ./figures_paper/fig2_comm_cost.pdf>
 Package pdftex.def Info: ./figures_paper/fig2_comm_cost.pdf  used on input line
- 335.
+ 307.
 (pdftex.def)             Requested size: 103.19843pt x 69.91835pt.
 
-Underfull \hbox (badness 5741) in paragraph at lines 336--336
+Underfull \hbox (badness 5741) in paragraph at lines 308--308
 []\OT1/ptm/m/n/9 (a) |Mean com-mu-ni-ca-tion
  []
 
@@ -1092,10 +1092,10 @@ Underfull \hbox (badness 5741) in paragraph at lines 336--336
 File: ./figures_paper/fig2_comm_cost_all.pdf Graphic file (type pdf)
 <use ./figures_paper/fig2_comm_cost_all.pdf>
 Package pdftex.def Info: ./figures_paper/fig2_comm_cost_all.pdf  used on input 
-line 341.
+line 313.
 (pdftex.def)             Requested size: 103.19843pt x 69.91835pt.
 
-Underfull \hbox (badness 4940) in paragraph at lines 342--342
+Underfull \hbox (badness 4940) in paragraph at lines 314--314
 []\OT1/ptm/m/n/9 (b) |Mean com-mu-ni-ca-tion
  []
 
@@ -1134,7 +1134,7 @@ LaTeX Warning: There were multiply-defined labels.
 Here is how much of TeX's memory you used:
  31469 strings out of 467525
  771136 string characters out of 5418983
- 1294136 words of memory out of 5000000
+ 1295136 words of memory out of 5000000
  59874 multiletter control sequences out of 15000+600000
  667411 words of font info for 116 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
@@ -1144,7 +1144,7 @@ Here is how much of TeX's memory you used:
 l/texlive/2026/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/local/texlive
 /2026/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2026/texm
 f-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (4 pages, 255114 bytes).
+Output written on main.pdf (4 pages, 255366 bytes).
 PDF statistics:
  463 PDF objects out of 1000 (max. 8388607)
  79 compressed objects within 1 object stream
