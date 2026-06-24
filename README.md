@@ -147,9 +147,10 @@ python analysis_paper.py
 If you use this code or data, please cite the accompanying paper:
 
 ```bibtex
-@inproceedings{grageragarces2026distqc,
-  title     = {Distributed Quantum Circuit Optimisation: Evaluating Global and Local Encodings},
-  author    = {Gragera Garces, Maria},
-  year      = {2026},
+@article{garces2026distributed,
+  title={Distributed Quantum Circuit Optimisation: Evaluating Global and Local encodings},
+  author={Garces, Maria Gragera and Haghparast, Majid},
+  journal={arXiv preprint arXiv:2605.02727},
+  year={2026}
 }
 ```
