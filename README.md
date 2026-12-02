@@ -2,6 +2,8 @@
 
 Code accompanying the paper **"Distributed Quantum Circuit Optimisation: Evaluating Global and Local Encodings"**
 
+**Erratum (2 December 2026):** the abstract of the published paper swaps "Global" and "Local" in two sentences of its results summary. The correct statements are: *Local* optimisation minimises computational resources and achieves the lowest compilation overhead among the optimising strategies, and *Global* optimisation can reduce communication cost even though it is not explicitly communication-aware. This does not affect the code, data or results in this repository. See the corrigendum: [10.5281/zenodo.24745218](https://doi.org/10.5281/zenodo.24745218).
+
 This repository contains the compilation pipeline, analysis scripts, and pre-computed results used to study how the *ordering* of circuit optimisation and hypergraph partitioning affects gate counts and communication cost when distributing quantum circuits across multi-QPU networks.
 
 ---
